@@ -1,30 +1,37 @@
 # BC Connect
 
-Aplicación Android para comunicación entre usuarios mediante Internet, sin saldo telefónico ni proveedor comercial de llamadas/SMS.
+Aplicación Android nativa para comunicación entre usuarios mediante Internet. El objetivo es que las llamadas y mensajes entre cuentas BC Connect sean gratuitos y que ninguna llamada a la red telefónica genere cargos sin autorización.
 
-## Incluido en esta primera entrega
+## Preparación incorporada
 
-- Proyecto Android nativo con Kotlin y Jetpack Compose.
-- Pantalla de marcador con teclado numérico.
-- Secciones de Mensajes, Contactos y Actividad.
-- Interfaz oscura con identidad visual azul y cian.
-- Workflow de GitHub Actions para compilar y publicar el APK debug como artefacto.
+- Proyecto Android Kotlin + Jetpack Compose.
+- Interfaz de marcador y secciones de Mensajes, Contactos y Actividad.
+- Dependencia WebRTC Android incorporada para preparar audio en tiempo real.
+- Permiso de micrófono declarado; Android solicitará autorización antes de usarlo.
+- Política de enrutamiento que separa llamadas entre usuarios de llamadas a números convencionales.
+- Workflow de GitHub Actions para compilar el APK.
 
-## Estado funcional
+## Estado real: todavía no es una app de llamadas operativa
 
-Esta entrega es la base de la aplicación y su interfaz. **Todavía no realiza llamadas ni envía mensajes reales.** El marcador no inicia llamadas telefónicas.
+La dependencia WebRTC por sí sola no conecta dos usuarios. Para habilitar llamadas reales todavía hacen falta:
+1. Backend de autenticación y directorio de usuarios.
+2. Canal de señalización para intercambiar ofertas/respuestas SDP y candidatos ICE.
+3. Servicio de notificaciones de llamadas entrantes.
+4. Pruebas de conectividad y, cuando sea necesario, un servidor TURN.
+5. Integración de la interfaz con el ciclo de vida de la llamada y permisos de micrófono.
 
-Para activar la comunicación entre usuarios se deben integrar:
-- Registro, inicio de sesión y directorio de usuarios.
-- Mensajería en tiempo real y almacenamiento.
-- Señalización y negociación de llamadas WebRTC.
-- Notificaciones de llamadas y mensajes.
-- Servicio de conexión para redes que no permitan P2P directo.
+La mensajería real también requiere backend, almacenamiento, sincronización y notificaciones.
 
-Se priorizarán componentes autoalojables y niveles gratuitos. Los servicios relay TURN administrados pueden tener límites o costes; no se activará ningún servicio de pago sin autorización.
+## Llamadas a números convencionales (PSTN)
 
-**No se incluyen llamadas a números convencionales ni SMS de operadores**, ya que requieren acuerdos/proveedores de telefonía.
+La aplicación queda preparada para distinguir números telefónicos de usuarios BC Connect, pero **no se habilita ningún proveedor PSTN**. No hay una ruta gratuita universal verificada para llamar a cualquier número de México. Las ofertas gratuitas de terceros pueden estar limitadas, no ofrecer API/SIP o cambiar sus condiciones.
+
+Regla de seguridad: BC Connect no debe enviar llamadas PSTN a proveedores de pago ni iniciar cargos automáticamente. Solo se habilitará una ruta si se comprueba que es gratuita, compatible con integración y se conocen sus límites. Cualquier ruta de pago requerirá autorización explícita del usuario.
+
+## Llamadas entre usuarios
+
+La meta es WebRTC de usuario a usuario, con STUN y un relay TURN solo cuando sea necesario. TURN alojado por terceros puede tener costos; se priorizará infraestructura propia o gratuita y no se activarán servicios facturables sin consentimiento.
 
 ## Compilar
 
-El workflow de GitHub Actions genera `app/build/outputs/apk/debug/app-debug.apk` y lo publica como artefacto `BC-Connect-debug`.
+GitHub Actions ejecuta `assembleDebug`, publica el APK como artefacto y crea un prerelease en GitHub Releases.
