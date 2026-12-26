@@ -106,7 +106,7 @@ private fun BCConnectApp() {
                 title = { Text("Llamadas BC Connect", color = White) },
                 text = {
                     Text(
-                        "Esta versión contiene la interfaz inicial. Las llamadas reales por Internet entre usuarios requieren conectar el sistema de cuentas y señalización WebRTC. No se realizan llamadas a números telefónicos convencionales.",
+                        "La aplicación todavía no puede completar llamadas ni mensajes reales. Se está preparando el transporte de audio WebRTC, pero falta configurar el servicio de cuentas, la señalización y las notificaciones. Las llamadas a números convencionales permanecerán bloqueadas mientras no exista una ruta gratuita verificada; nunca se generarán cargos.",
                         color = Muted
                     )
                 },
