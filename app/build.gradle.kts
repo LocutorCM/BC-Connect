@@ -39,5 +39,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    // WebRTC audio transport for free app-to-app calls (signaling backend still required).
+    implementation("io.github.webrtc-sdk:android:125.6422.07")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
