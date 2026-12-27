@@ -196,7 +196,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
           <button class="btn danger" onclick="disconnectBluetooth()">Desconectar</button>
         </div>
       </div>
-      <div class="card"><h2>Routing USB</h2>
+      <div class="card"><h2>Routing USB · vista local</h2><p class="sub">Estos selectores no cambian el routing interno de FLOW 8; ese ajuste requiere el protocolo propietario o la app/hardware.</p>
         <label>Modo USB</label>
         <select onchange="toast('USB: '+this.value)"><option>Recording · 10 x 4</option><option>Streaming · Main Mix</option><option>Streaming · Game + Chat</option></select>
         <label style="display:block;margin-top:14px">Fuente 7/8</label>
@@ -212,7 +212,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
           <button class="btn warn" onclick="openMaster('mon2')">Editar MON 2</button>
         </div>
       </div>
-      <div class="card"><h2>Footswitch</h2><label>Función</label>
+      <div class="card"><h2>Footswitch · configuración local</h2><p class="sub">La asignación no se transmite a la mezcladora desde este control.</p><label>Función</label>
         <select onchange="toast('Footswitch: '+this.value)"><option>FX Mute / Tap Tempo</option><option>Snapshot anterior / siguiente</option><option>Preset FX anterior / siguiente</option></select></div>
       <div class="card"><h2>Phantom Power</h2>
         <div class="row" style="margin-top:13px"><b>48V Mic 1</b><button class="toggle" id="phantom1" onclick="togglePhantom(0)">OFF</button></div>
@@ -373,8 +373,8 @@ function openBluetooth(){
 }
 function setBtUI(on,name='FLOW 8',state='Sin conectar'){
   $('btDot').classList.toggle('on',on);$('btName').textContent=name;$('btState').textContent=state;
-  $('btMenuState').textContent=on?`Conectado a ${name}`:'Sin conectar.';
-  $('btBtn').textContent=on?'ᛒ '+name:'ᛒ Conectar FLOW 8';
+  $('btMenuState').textContent=on?`BLE detectado: ${name}. Solo descubrimiento; no controla la mezcladora.`:'Sin conectar.';
+  $('btBtn').textContent=on?'ᛒ BLE detectado':'ᛒ Conectar FLOW 8';
   $('btBtn').classList.toggle('connected',on);
 }
 async function connectBluetooth(any=false){
@@ -390,8 +390,8 @@ async function connectBluetooth(any=false){
     btLog('Seleccionado: '+(btDevice.name||'Sin nombre'));
     btDevice.addEventListener('gattserverdisconnected',()=>{setBtUI(false,'FLOW 8','Desconectado');btLog('Desconectado.')});
     btServer=await btDevice.gatt.connect();
-    setBtUI(true,btDevice.name||'FLOW 8','Conectado por Bluetooth LE');
-    btLog('Conectado por GATT.');toast('Conectado a '+(btDevice.name||'FLOW 8'));
+    setBtUI(true,btDevice.name||'FLOW 8','BLE detectado · sin control');
+    btLog('Conectado por GATT: solo descubrimiento de servicios. Esta conexión no controla el mezclador. Usa USB MIDI para los parámetros compatibles.');toast('BLE detectado; control por USB MIDI');
     try{
       const services=await btServer.getPrimaryServices();
       btLog('Servicios GATT: '+services.length);
