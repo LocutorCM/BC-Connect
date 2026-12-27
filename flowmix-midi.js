@@ -245,6 +245,11 @@
     const knob=e.target.closest?.('.knob');if(!knob)return;
     const gain=knob.id.match(/^gainKnob(\d+)$/);
     if(gain){const i=+gain[1];sendGain(i,channels[i]?.gain);sendInputFader(i,channels[i]?.levels[currentLayer]??0);return;}
+    const strip=knob.closest('.strip:not(.master)');
+    if(strip&&strip.dataset.channelIndex!==undefined){
+      const i=Number(strip.dataset.channelIndex);
+      if(knob.parentElement?.textContent?.includes('PAN'))sendPan(i,channels[i]?.pan);
+    }
     if(knob.id==='masterKnob'&&currentLayer==='main')sendCC(CC.BALANCE,raw(masters.main.balance+50),BUS.main);
   });
 
