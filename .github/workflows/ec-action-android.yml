@@ -57,7 +57,12 @@ jobs:
           if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
             cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
           fi
-          # export_presets.cfg points to /root/.android/debug.keystore.
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          echo "Godot Android export templates:"
+          find "$HOME/.local/share/godot/export_templates" -maxdepth 2 -type f -printf '%p (%s bytes)\\n' | sort
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          test -s "$TEMPLATE_DIR/version.txt"
           mkdir -p /root/.android
           keytool -genkeypair -v -keystore /root/.android/debug.keystore \
             -storepass android -keypass android -alias androiddebugkey \
@@ -75,6 +80,10 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p build
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/root/.android/debug.keystore
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --editor --path EC_ACTION --quit --verbose
           godot --headless --verbose --path EC_ACTION --export-debug "Android Debug" "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
           test -s "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
           file "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
