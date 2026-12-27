@@ -1,27 +1,80 @@
 extends CharacterBody3D
+
 signal eliminated
+
 var hp := 100
 var target: Node3D
 var attack_cooldown := 0.0
+var walk_phase := 0.0
+var torso: MeshInstance3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.38
-	capsule.height = 1.8
+	capsule.radius = 0.36
+	capsule.height = 1.82
 	collision.shape = capsule
 	add_child(collision)
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.38
-	mesh.height = 1.8
-	body.mesh = mesh
-	body.position.y = 0.9
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.38, 0.12, 0.1)
-	material.roughness = 0.82
-	body.material_override = material
-	add_child(body)
+	var skin := _mat(Color(0.30, 0.34, 0.27))
+	var clothes := _mat(Color(0.13, 0.17, 0.15))
+	var torn := _mat(Color(0.22, 0.12, 0.10))
+	var dark := _mat(Color(0.055, 0.065, 0.06))
+	_part(Vector3(0, 1.28, 0), Vector3(0.66, 0.78, 0.34), clothes, Vector3.ZERO)
+	_part(Vector3(0, 0.91, 0), Vector3(0.42, 0.34, 0.3), torn, Vector3.ZERO)
+	_part(Vector3(0, 1.91, 0), Vector3(0.34, 0.38, 0.34), skin, Vector3.ZERO)
+	_part(Vector3(0, 1.98, -0.17), Vector3(0.25, 0.07, 0.035), dark, Vector3.ZERO)
+	_part(Vector3(0, 1.68, 0), Vector3(0.20, 0.18, 0.20), skin, Vector3.ZERO)
+	left_arm = _limb(Vector3(-0.48, 1.42, 0), 0.68, clothes, skin)
+	right_arm = _limb(Vector3(0.48, 1.42, 0), 0.68, clothes, skin)
+	left_leg = _limb(Vector3(-0.19, 0.55, 0), 0.72, dark, torn)
+	right_leg = _limb(Vector3(0.19, 0.55, 0), 0.72, dark, torn)
+	_part(Vector3(-0.16, 1.31, -0.19), Vector3(0.10, 0.20, 0.04), torn, Vector3(0, 0, -0.3))
+	_part(Vector3(0.20, 1.12, -0.19), Vector3(0.08, 0.24, 0.04), torn, Vector3(0, 0, 0.2))
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.92
+	return m
+
+func _part(pos: Vector3, size: Vector3, material: Material, rotation: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	node.rotation = rotation
+	add_child(node)
+	return node
+
+func _limb(pos: Vector3, length: float, material: Material, end_material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pos
+	add_child(pivot)
+	var upper := MeshInstance3D.new()
+	var upper_mesh := CapsuleMesh.new()
+	upper_mesh.radius = 0.145
+	upper_mesh.height = length * 0.72
+	upper.mesh = upper_mesh
+	upper.material_override = material
+	upper.position.y = -length * 0.22
+	pivot.add_child(upper)
+	var lower := MeshInstance3D.new()
+	var lower_mesh := CapsuleMesh.new()
+	lower_mesh.radius = 0.12
+	lower_mesh.height = length * 0.62
+	lower.mesh = lower_mesh
+	lower.material_override = end_material
+	lower.position = Vector3(0, -length * 0.66, -0.015)
+	pivot.add_child(lower)
+	return pivot
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
@@ -29,11 +82,17 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	var direction := target.global_position - global_position
 	direction.y = 0.0
-	if direction.length() > 1.4:
+	var distance := direction.length()
+	if distance > 1.45:
 		var move_direction := direction.normalized()
-		velocity.x = move_direction.x * 1.8
-		velocity.z = move_direction.z * 1.8
+		velocity.x = move_direction.x * 1.75
+		velocity.z = move_direction.z * 1.75
 		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
+		walk_phase += delta * 7.0
+		left_leg.rotation.x = sin(walk_phase) * 0.55
+		right_leg.rotation.x = -sin(walk_phase) * 0.55
+		left_arm.rotation.x = -sin(walk_phase) * 0.42 - 0.35
+		right_arm.rotation.x = sin(walk_phase) * 0.42 - 0.35
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -42,6 +101,7 @@ func _physics_process(delta: float) -> void:
 			target.take_damage(9)
 			attack_cooldown = 0.9
 	move_and_slide()
+
 func take_damage(amount: int) -> void:
 	hp -= amount
 	if hp <= 0:
