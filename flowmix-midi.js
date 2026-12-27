@@ -66,7 +66,7 @@
   };
   const sendGain=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.GAIN,Math.round((clamp(Number(value),0,60)+20)/80*127),i+1);};
   const sendPan=(i,value)=>{if(i>=0&&i<=6)sendCC(CC.PAN,raw(Number(value)+50,100),i+1);};
-  const sendLowCut=(i,on)=>{setStatus('Low-Cut: la interfaz solo ofrece ON/OFF; el protocolo requiere frecuencia en Hz. No se envió un valor inventado.');};
+  const sendLowCut=(i,on)=>{if(i>=0&&i<=5)sendCC(CC.LOWCUT,on?52:0,i+1);};
   const sendComp=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.COMP,raw(value),i+1);};
   const sendEQ=(i,band,value)=>{if(i>=0&&i<=5&&band>=0&&band<4)sendCC(CC.EQ[band],Math.round((clamp(Number(value),-12,12)+15)/30*127),i+1);};
   const sendSend=(i,id,value)=>{const ch=inputChannel(i),cc=CC.SEND[id];if(ch&&cc)sendCC(cc,raw(value),ch);};
@@ -91,6 +91,7 @@
     if(i<=5){
       sendGain(i,ch.gain);
       sendComp(i,ch.comp);
+      sendLowCut(i,ch.lowCut);
       (ch.eq||[]).slice(0,4).forEach((v,band)=>sendEQ(i,band,v));
     }
   }
@@ -332,6 +333,7 @@
   function applyBlePairs(pairs,fromDump){
     let changed=false;
     for(const [key,v0] of pairs){
+      if(Date.now()-(bleLocalAt.get(key)||0)<650)continue;
       const [cs,ccs]=key.split(':'),ch=Number(cs),cc=ccs==='pc'?'pc':Number(ccs),v=Number(v0);
       if(ch>=1&&ch<=7){const c=channels[ch-1];if(!c)continue;
         if(cc===7){c.levels.main=v/127*100;changed=true;}
