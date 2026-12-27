@@ -86,7 +86,7 @@ jobs:
           godot --headless --editor --path EC_ACTION --quit --verbose
           godot --headless --verbose --path EC_ACTION --export-debug "Android Debug" "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
           test -s "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
-          file "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
