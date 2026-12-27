@@ -1,0 +1,51 @@
+name: EC ACTION Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "EC_ACTION/**"
+      - ".github/workflows/ec-action-android.yml"
+  workflow_dispatch:
+
+jobs:
+  android-debug:
+    name: Validate project and export Android APK
+    runs-on: ubuntu-22.04
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Godot templates and Android SDK settings
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config" "$HOME/.local/share/godot/export_templates"
+          if [ -d /root/.config/godot ]; then
+            cp -a /root/.config/godot "$HOME/.config/"
+          fi
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+          fi
+          mkdir -p /root/.android
+          keytool -genkeypair -v -keystore /root/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Import project and validate GDScript
+        run: |
+          godot --headless --editor --path EC_ACTION --quit
+
+      - name: Export debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path EC_ACTION --export-debug "Android Debug" "$GITHUB_WORKSPACE/build/EC_ACTION-debug.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EC-ACTION-Android-debug
+          path: build/EC_ACTION-debug.apk
+          if-no-files-found: error
+          retention-days: 14
