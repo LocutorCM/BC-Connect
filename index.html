@@ -42,7 +42,7 @@ h2{margin:0;font-size:21px}.sub{color:var(--mut);font-size:13px;margin-top:3px}
 .muteFlag{height:17px;text-align:center;font-size:11px;font-weight:950;color:var(--red)}
 .faderArea{display:flex;justify-content:center;gap:13px;padding:6px 8px}
 .meter{width:11px;height:228px;border-radius:99px;background:repeating-linear-gradient(0deg,#101722 0 7px,#26344a 7px 9px);border:1px solid #33465f;overflow:hidden;display:flex;align-items:flex-end}
-.meterFill{width:100%;height:50%;background:linear-gradient(0deg,#22c55e 0 62%,#ffd60a 80%,#ff453a 97%);transition:height .08s}
+.meterFill{width:100%;height:0%;background:linear-gradient(0deg,#22c55e 0 62%,#ffd60a 80%,#ff453a 97%);transition:height .08s}
 input.fader{writing-mode:vertical-lr;direction:rtl;width:38px;height:228px;accent-color:var(--c,#38bdf8)}
 .db{text-align:center;font-weight:950;color:#cdefff;font-variant-numeric:tabular-nums}
 .eff{text-align:center;font-size:10px;color:var(--mut);font-weight:800;margin-top:2px}
@@ -223,7 +223,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
       <h2>Compatibilidad MIDI · FLOW 8</h2>
       <p class="sub" style="line-height:1.65">
         <b>Control USB MIDI disponible:</b> faders de entradas y buses, Mute/Solo, Pan, Gain, compresor, EQ de 4 bandas, envíos MON/FX, 48 V (mantener pulsado 2 segundos), presets FX y Tap Tempo.
-        <br><br><b>Local o no verificado:</b> Low-Cut ON/OFF (el MIDI controla una frecuencia continua), limitador ON/OFF, EQ gráfico de 9 bandas, routing USB, footswitch, medidores, EZ-GAIN y mezcla de prueba del micrófono del ordenador.
+        <br><br><b>Local o no verificado:</b> Low-Cut ON/OFF (el MIDI controla una frecuencia continua), limitador ON/OFF, EQ gráfico de 9 bandas, routing USB, footswitch, medidores reales (el medidor queda inactivo porque MIDI no devuelve niveles), EZ-GAIN y mezcla de prueba del micrófono del ordenador.
         <br><br><b>No disponible:</b> control por Bluetooth BLE, retorno MIDI, sincronización con los controles físicos y lectura de escenas del hardware. No se enviarán órdenes para esas funciones.
       </p>
     </div>
@@ -596,19 +596,16 @@ function toggleHiddenMode(){
   $('hideBtn').textContent=hideMode?'Terminar de ocultar':'Ocultar canales';
   renderMixer();
 }
-setInterval(()=>{
-  const solo=channels.some(c=>c.solo);
-  channels.forEach((ch,i)=>{
-    const el=$('meter'+i);if(!el)return;
-    const audible=!ch.mute&&(!solo||ch.solo);
-    el.style.height=(audible?Math.min(100,effectiveLevel(ch)*(.55+Math.random()*.55)):0)+'%';
+// FLOW 8 does not return audio levels over its documented MIDI interface.
+// Keep meters idle instead of displaying random values as if they were real signal.
+function clearUnavailableMeters(){
+  document.querySelectorAll('.meterFill').forEach(el=>{
+    el.style.height='0%';
+    el.title='Sin lectura de nivel: FLOW 8 no ofrece retorno de medidores por MIDI.';
   });
-  const mm=$('meterMaster');
-  if(mm){
-    const avg=channels.reduce((a,ch)=>a+effectiveLevel(ch),0)/channels.length;
-    mm.style.height=(masters[currentLayer].mute?0:Math.min(100,avg*(.7+Math.random()*.45)))+'%';
-  }
-},110);
+}
+clearUnavailableMeters();
+
 
 /* EDITOR DE CANAL: Gain, 48V, Low-Cut, Pan, EQ, Compresor, envíos */
 function openChannel(i){
