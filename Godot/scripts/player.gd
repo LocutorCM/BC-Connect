@@ -52,7 +52,7 @@ func _build_body() -> void:
         var rifle_instance := imported_rifle.instantiate()
         rifle_instance.name = "EC_ACTION_Rifle"
         rifle_instance.position = Vector3(0.28, -0.28, -0.55)
-        rifle_instance.rotation.x = deg_to_rad(90.0)
+        rifle_instance.rotation.x = deg_to_rad(-90.0)
         rifle_instance.scale = Vector3.ONE * 0.52
         camera.add_child(rifle_instance)
     else:
