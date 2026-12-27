@@ -5,6 +5,7 @@ This is the beginning of the macOS-only Godot port. The original O3DE project re
 ## Target
 - macOS Intel x86_64, Monterey-compatible Godot build.
 - Godot 4 Compatibility renderer for older Intel graphics.
+- macOS export uses the official Universal 2 template, which includes the Intel x86_64 slice and remains compatible with this iMac.
 - Keyboard + mouse FPS controls.
 - Coastal-ruins survival arena, hitscan rifle, enemy pursuit/melee attacks, health, ammo/reload and escalating waves.
 
