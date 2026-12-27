@@ -22,9 +22,7 @@ scene.frame_end = 6 * 48
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "Standard"
-look_options = scene.view_settings.bl_rna.properties["look"].enum_items.keys()
-preferred_looks = ("AgX", "Medium High Contrast", "Medium Contrast")
-scene.view_settings.look = next((look for look in preferred_looks if look in look_options), look_options[0])
+# Keep Blender default look: enum labels differ across Blender builds.
 
 def mat(name, color, metallic=0.0, rough=0.6, emission=0.0):
     m = bpy.data.materials.new(name)
