@@ -20,7 +20,27 @@ var control_alpha := 0.88
 var controls_config := ConfigFile.new()
 var controls_file := "user://ec_action_controls.cfg"
 var editable_controls := false
+var dragging_hud_control: Control
+var drag_finger := -1
 var hud_buttons: Array[Control] = []
+
+func _input(event: InputEvent) -> void:
+	if not editable_controls:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			for control in hud_buttons:
+				if control.get_global_rect().has_point(event.position):
+					dragging_hud_control = control
+					drag_finger = event.index
+					break
+		elif event.index == drag_finger:
+			dragging_hud_control = null
+			drag_finger = -1
+	elif event is InputEventScreenDrag and event.index == drag_finger and is_instance_valid(dragging_hud_control):
+		dragging_hud_control.position += event.relative
+		controls_config.set_value("positions", dragging_hud_control.name, dragging_hud_control.position)
+		controls_config.save(controls_file)
 
 func _ready() -> void:
 	controls_config.load(controls_file)
@@ -580,6 +600,8 @@ func _ui() -> void:
 	for hud_control in hud_buttons:
 		hud_control.scale = Vector2.ONE * control_scale
 		hud_control.modulate.a = control_alpha
+		if controls_config.has_section_key("positions", hud_control.name):
+			hud_control.position = controls_config.get_value("positions", hud_control.name)
 	_button(root, "CONFIG", Vector2(-118, -210), Vector2(100, 48), _open_controls_settings)
 
 func _label(parent: Control, value: String, position: Vector2, size: int) -> Label:
@@ -597,6 +619,7 @@ func _label(parent: Control, value: String, position: Vector2, size: int) -> Lab
 func _button(parent: Control, value: String, position: Vector2, button_size: Vector2, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = value
+	button.name = value
 	button.custom_minimum_size = button_size
 	button.anchor_left = 1
 	button.anchor_right = 1
