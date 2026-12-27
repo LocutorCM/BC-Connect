@@ -143,6 +143,15 @@
     log('Salida MIDI desconectada.'); 
   }
 
+  // EQ editor rebuilds its controls on every input; capture the band before that DOM replacement.
+  document.addEventListener('input',e=>{
+    const el=e.target;
+    if(!el.closest?.('#eqControls .control input'))return;
+    const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);
+    const band=[...document.querySelectorAll('#eqControls .control')].indexOf(el.closest('.control'));
+    setTimeout(()=>sendEQ(i,band,channels[i]?.eq?.[band]),0);
+  },true);
+
   // Range controls: target handlers in FLOW Mix update app state before this listener runs.
   document.addEventListener('input',e=>{
     const el=e.target;if(!(el instanceof HTMLInputElement))return;
