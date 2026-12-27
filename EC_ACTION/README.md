@@ -1,6 +1,21 @@
-# EC ACTION — Android FPS Survival
-Proyecto Godot 4 independiente. Esta carpeta queda como contenido principal del repositorio.
+# EC ACTION — FPS Survival para Android
 
-Incluye base de FPS, movimiento, disparo, recarga, enemigos, oleadas, puntuación, salud, joystick virtual, cámara táctil por arrastre y botones táctiles para disparar/recargar/saltar. Escenario 3D con cielo procedural, niebla, luces y coberturas.
+Proyecto independiente creado con Godot 4.3 y renderizador Compatibility para ampliar la compatibilidad con dispositivos Android.
 
-El arte sigue siendo provisional (primitivas 3D); todavía no equivale a gráficos realistas AAA. El multijugador LAN/Internet aún no está sincronizado ni listo. No se ha generado ni verificado APK Android. Se requiere Godot 4.3+, Android SDK/JDK y pruebas físicas.
+## Incluido
+- Modo supervivencia sin conexión con oleadas progresivas, puntuación, salud, munición y recarga.
+- Controles táctiles: joystick, giro de cámara por arrastre, disparo mantenido, salto y recarga.
+- Controles de teclado para pruebas en escritorio.
+- Escenario 3D procedural con iluminación, niebla, cielo y coberturas.
+- Primera base cooperativa LAN con ENet: anfitrión, unión por IP local y avatares con movimiento sincronizado (hasta 4 jugadores).
+
+## Limitaciones actuales
+La conexión LAN es una primera fase de red: sincroniza la presencia y el movimiento de los jugadores, pero todavía no sincroniza las oleadas, enemigos, daño, disparos ni puntuación entre clientes. No es todavía un modo cooperativo completo. El multijugador por Internet requiere servidor público o una solución de relay/NAT traversal y queda pendiente. Los modelos y materiales actuales son provisionales; no son gráficos realistas AAA. No se ha generado ni validado un APK en un dispositivo real.
+
+## Abrir y probar
+1. Instala Godot 4.3 o posterior.
+2. Abre EC_ACTION/project.godot.
+3. Ejecuta Main.tscn.
+4. Para LAN, conecta ambos dispositivos a la misma red Wi-Fi. Un jugador crea la partida y el otro introduce la IP local del anfitrión. El puerto UDP es 2456.
+
+Consulta EXPORT_ANDROID.md para preparar el APK.
