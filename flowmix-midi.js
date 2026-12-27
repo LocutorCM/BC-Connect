@@ -96,8 +96,10 @@
     if(!output&&!window.Flow8BLE?.connected)return;
     ['main','mon1','mon2','fx1','fx2'].forEach(id=>{
       const m=masters?.[id];if(m)sendMasterFader(id,m.level);
+      if(m?.eq9&&['main','mon1','mon2'].includes(id))m.eq9.forEach((v,band)=>sendCC(11+band,Math.round((clamp(Number(v),-15,15)+15)/30*127),BUS[id]));
     });
     if(masters?.main)sendCC(CC.BALANCE,raw(Number(masters.main.balance)+50,100),BUS.main);
+    const fxParam=document.getElementById('fx1Param');if(fxParam)sendCC(CC.FX_PARAM,raw(+fxParam.value),FX.fx1);
   }
   function syncSupportedStateToHardware(){
     if(!output&&!window.Flow8BLE?.connected)return;
@@ -208,7 +210,7 @@
       else setStatus('Balance MIDI solo disponible para MAIN OUT');return;
     }
     if(id==='fx1Param'){sendCC(CC.FX_PARAM,raw(+el.value),FX.fx1);return;}
-    if(id==='tempo'){setStatus('Tempo ajusta la preescucha local. Para cambiar el tempo del hardware usa TAP TEMPO; no se envió un CC sin escala documentada.');return;}
+    if(id==='tempo'){if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(+el.value);else setStatus('El tempo del hardware requiere Bluetooth LE conectado.');return;}
     if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex),layer=el.dataset.send;if(layer==='main'){const ch=inputChannel(i);if(ch)sendCC(CC.FADER,raw(+el.value),ch);}else sendSend(i,layer,+el.value);return;}
     if(el.dataset.fxsend){const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
     if(el.closest('#eqControls')){
