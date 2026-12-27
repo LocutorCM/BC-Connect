@@ -1,5 +1,9 @@
 name: EC ACTION macOS Intel build
 
+concurrency:
+  group: ec-action-macos-godot-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -37,13 +41,13 @@ jobs:
       - name: Export macOS Intel application
         run: |
           set -euo pipefail
-          mkdir -p build
+          mkdir -p Godot/build
           "$GODOT_BIN" --headless --path Godot --export-release "macOS Intel" "build/EC ACTION.app"
 
       - name: Package app
         run: |
           set -euo pipefail
-          ditto -c -k --sequesterRsrc --keepParent "build/EC ACTION.app" "build/EC-ACTION-macOS-Intel.zip"
+          ditto -c -k --sequesterRsrc --keepParent "Godot/build/EC ACTION.app" "build/EC-ACTION-macOS-Intel.zip"
 
       - name: Upload macOS app
         uses: actions/upload-artifact@v4
