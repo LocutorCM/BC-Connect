@@ -30,7 +30,7 @@
     if(Object.values(CC.SEND).includes(cc))return ch>=1&&ch<=7;
     if(cc===CC.PHANTOM)return ch===1||ch===2;
     if(cc===CC.LIMITER)return ch>=8&&ch<=12;
-    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;\n    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
+    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
     if(cc===CC.BALANCE)return ch===BUS.main;
     return false;
   };
@@ -43,7 +43,8 @@
     return true;
   };
   const sendPC=(program,ch)=>{
-    if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);\n    if(!output)return false;
+    if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);
+    if(!output)return false;
     if(![FX.fx1,FX.fx2,SNAPSHOT].includes(ch)||!Number.isInteger(program)||program<1||program>16){
       setStatus('Cambio de programa bloqueado por destino no válido');return false;
     }
