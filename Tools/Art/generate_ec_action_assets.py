@@ -45,6 +45,19 @@ def make_pbr(name, base, rough=0.8, metallic=0.0, tex=False):
         rough_img.pixels.foreach_set(rp); rough_img.filepath_raw=os.path.join(OUT,name+"_Roughness.png"); rough_img.file_format="PNG"; rough_img.save()
         rn=m.node_tree.nodes.new("ShaderNodeTexImage"); rn.image=rough_img
         m.node_tree.links.new(rn.outputs["Color"],bs.inputs["Roughness"])
+        normal_img=bpy.data.images.new(name+"_Normal",width=size,height=size,alpha=False)
+        npix=[]
+        for y in range(size):
+            for x in range(size):
+                nx=0.035*math.cos(x*0.19 + math.sin(y*0.05))
+                ny=0.035*math.sin(y*0.17 + math.cos(x*0.04))
+                nz=math.sqrt(max(0.0,1.0-nx*nx-ny*ny))
+                npix.extend((0.5+nx*0.5,0.5+ny*0.5,0.5+nz*0.5,1.0))
+        normal_img.pixels.foreach_set(npix); normal_img.filepath_raw=os.path.join(OUT,name+"_Normal.png"); normal_img.file_format="PNG"; normal_img.save()
+        nn=m.node_tree.nodes.new("ShaderNodeTexImage"); nn.image=normal_img
+        nm=m.node_tree.nodes.new("ShaderNodeNormalMap")
+        m.node_tree.links.new(nn.outputs["Color"],nm.inputs["Color"])
+        m.node_tree.links.new(nm.outputs["Normal"],bs.inputs["Normal"])
     return m
 
 concrete=make_pbr("PBR_Weathered_Concrete",(0.31,0.34,0.35),0.92,0.02,True)
@@ -63,7 +76,6 @@ def apply_mat(obj,mat):
     return obj
 def bevel(obj, amount=0.08, segments=2):
     mod=obj.modifiers.new("Worn_Edges","BEVEL"); mod.width=amount; mod.segments=segments
-    obj.modifiers.new("Weighted_Corner_Normals","WEIGHTED_NORMAL")
 def cube(name, loc, scale, mat, rot=0, edge=0.04):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=(0,0,rot))
     o=bpy.context.object; o.name=name; o.dimensions=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -205,11 +217,14 @@ groups={n:enemy.vertex_groups.new(name=n) for n,_,_,_ in bones}
 for v in enemy.data.vertices:
     z=v.co.z
     if z>1.82: group="head"
+    elif abs(v.co.x)>.38 and z>1.10: group="upper_arm.L" if v.co.x>0 else "upper_arm.R"
     elif z>1.12: group="spine"
     elif z>.55: group="thigh.L" if v.co.x>0 else "thigh.R"
+    elif z>.18: group="calf.L" if v.co.x>0 else "calf.R"
     else: group="root"
     groups[group].add([v.index],1.0,"REPLACE")
 enemy.parent=arm
+arm_mod=enemy.modifiers.new("Enemy_Armature_Deform","ARMATURE"); arm_mod.object=arm
 arm.animation_data_create()
 action=bpy.data.actions.new("EC_Enemy_Walk_Loop"); arm.animation_data.action=action
 for bone_name,phase in [("thigh.L",0),("thigh.R",math.pi),("upper_arm.L",math.pi),("upper_arm.R",0)]:
@@ -238,5 +253,16 @@ join_export("EC_ACTION_Rifle",weapon,os.path.join(OUT,"EC_ACTION_Rifle.fbx"))
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
 bpy.context.scene.render.resolution_x=1280; bpy.context.scene.render.resolution_y=720; bpy.context.scene.render.resolution_percentage=100
+bpy.ops.object.camera_add(location=(68,-86,54))
+cam=bpy.context.object; cam.name="EC_ACTION_Art_Preview_Camera"
+target=Vector((0,8,5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+cam.data.lens=42; bpy.context.scene.camera=cam
+bpy.ops.object.light_add(type="SUN",location=(25,-35,55))
+sun=bpy.context.object; sun.name="EC_ACTION_Sun"; sun.data.energy=2.2
+sun.rotation_euler=(radians(28),radians(-22),radians(-28))
+bpy.context.scene.world.color=(0.12,0.16,0.2)
+bpy.context.scene.render.image_settings.file_format="PNG"
+bpy.context.scene.render.filepath=os.path.join(OUT,"EC_ACTION_Coastal_Ruins_Preview.png")
+bpy.ops.render.render(write_still=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"EC_ACTION_Art_Source.blend"))
 print("EC ACTION art generated at",OUT)
