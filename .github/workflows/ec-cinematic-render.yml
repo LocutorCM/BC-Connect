@@ -1,6 +1,11 @@
 name: EC Cinematic Render
 
 on:
+  push:
+    branches: [ec-cinematic-studio]
+    paths:
+      - 'CINEMATIC/**'
+      - '.github/workflows/ec-cinematic-render.yml'
   workflow_dispatch:
     inputs:
       resolution:
