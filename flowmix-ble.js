@@ -20,7 +20,7 @@ function frame(type,...data){const a=[type,1,...data];a.push(a.reduce((x,y)=>x+y
 function getId(){let s='';try{s=localStorage.getItem('flowmix-flow8-client-id')||'';}catch(_){}if(/^[0-9a-f]{32}$/i.test(s))return Uint8Array.from(s.match(/../g),x=>parseInt(x,16));const id=crypto.getRandomValues(new Uint8Array(16));try{localStorage.setItem('flowmix-flow8-client-id',hex(id).replace(/ /g,''));}catch(_){}return id;}
 function table(kind,v,index){const row=CAL[kind]?.[String(clamp(Math.round(Number(v)||0),0,127))];return row?parseInt(row[index],16):0;}
 function fromBle(kind,x,index){const t=CAL[kind];let best=0,dist=Infinity;for(let i=0;i<128;i++){const row=t[String(i)];const n=kind==='lowcut'?(parseInt(row[4],16)*256+parseInt(row[5],16)):parseInt(row[index],16);const d=Math.abs(n-x);if(d<dist){best=i;dist=d;}}return best;}
-function write(bytes){if(!connected||!char)return Promise.reject(new Error('Bluetooth no conectado'));queue=queue.then(()=>char.writeValueWithResponse(bytes)).then(()=>log('TX '+hex(bytes))).catch(e=>{log('ERROR TX '+e.message);throw e;});return queue;}
+function write(bytes){if(!connected||!char)return Promise.reject(new Error('Bluetooth no conectado'));queue=queue.catch(()=>{}).then(()=>char.writeValueWithResponse(bytes)).then(()=>log('TX '+hex(bytes))).catch(e=>{log('ERROR TX '+e.message);throw e;});return queue;}
 const BUS_ID={8:15,9:10,10:11,11:12,12:13},ID_BUS={15:8,10:9,11:10,12:11,13:12},FX_ID={14:12,15:13},SEND_ID={14:10,15:11,16:12,17:13};
 const CH_EQ=[[0,100,0],[1,244,6],[7,208,6],[46,224,0]];
 const GEQ=[[0,63],[0,125],[0,250],[1,244],[3,232],[7,208],[15,160],[31,64],[62,128]];
