@@ -18,6 +18,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Download maintained DNS blocklist
+        shell: bash
+        run: |
+          mkdir -p app/src/main/assets
+          if curl --fail --location --silent --show-error --retry 3 https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o app/src/main/assets/hosts.txt; then
+            test -s app/src/main/assets/hosts.txt
+            echo "Downloaded bundled hosts list: $(grep -Ec '^(0\\.0\\.0\\.0|127\\.0\\.0\\.1|::) ' app/src/main/assets/hosts.txt) entries"
+          else
+            printf '0.0.0.0 doubleclick.net\\n0.0.0.0 googlesyndication.com\\n0.0.0.0 googleadservices.com\\n0.0.0.0 applovin.com\\n0.0.0.0 unityads.unity3d.com\\n' > app/src/main/assets/hosts.txt
+            echo "Warning: using built-in fallback blocklist"
+          fi
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK
