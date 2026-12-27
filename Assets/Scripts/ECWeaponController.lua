@@ -41,7 +41,7 @@ function ECWeaponController:RaycastShot()
         request.ReportMultipleHits = false
         local hits = scene:QueryScene(request)
         if hits and hits.HitArray:Size() > 0 then
-            local hit = hits.HitArray:Get(0)
+            local hit = hits.HitArray[1]
             local target = hit.EntityId
             if target and target:IsValid() then
                 GameplayNotificationBus.Event.OnEventBegin(target, GameplayNotificationId(target, "EC_ACTION_APPLY_DAMAGE"), self.Properties.Damage)

@@ -12,10 +12,13 @@ import azlmbr.editor as editor
 import azlmbr.entity as entity
 import azlmbr.math as math
 import azlmbr.components as components
+import azlmbr.asset
+import azlmbr.legacy.general
 from azlmbr.entity import EntityId
 
 PROJECT_ASSETS = {
     "environment": "Assets/Art/EC_ACTION_Coastal_Ruins_Environment.azmodel",
+    "environment_physx": "Assets/Art/EC_ACTION_Coastal_Ruins_Environment.pxmesh",
     "enemy_actor": "Assets/Art/EC_ACTION_Enemy_Soldier.actor",
     "rifle": "Assets/Art/EC_ACTION_Rifle.azmodel",
     "input_bindings": "Assets/Input/EC_ACTION.inputbindings",
@@ -182,7 +185,7 @@ def main():
     add_component(environment, "PhysX Static Rigid Body", required=False)
     collider = add_component(environment, "PhysX Mesh Collider", required=False)
     if collider:
-        set_asset_property(collider, PROJECT_ASSETS["environment"], ["mesh", "asset"])
+        set_asset_property(collider, PROJECT_ASSETS["environment_physx"], ["mesh", "asset"])
     else:
         add_component(environment, "Box Shape", required=False)
         add_component(environment, "PhysX Shape Collider", required=False)
