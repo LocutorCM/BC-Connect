@@ -1,49 +1,64 @@
 # EC ACTION — O3DE prototype integration
 
-This repository now contains Lua gameplay modules, but **it is not yet a playable build**. The O3DE Editor scene/prefabs and mobile touch widgets still need to be authored and validated in an installed, registered O3DE engine.
+The repository contains gameplay scripts and Android project metadata. It is **not yet a verified playable build**: O3DE Editor must load a real level with serialized component configurations, the mobile UI must be authored and wired, and Android assets must be processed by a registered engine.
 
 ## Engine and Android prerequisites
 
-1. Install a compatible O3DE engine release and register it with the O3DE Project Manager/CLI.
-2. Register this repository as an existing project and resolve every Gem dependency in Project Manager. The current Gem list is a starting point, not proof that all Gem names exist in every engine release.
-3. Enable Android in the engine's Asset Processor platform configuration and process the project's assets for Android.
-4. Generate/export the Android Gradle project using O3DE's `export-project` workflow. SDK readiness alone does not compile the engine or produce an APK.
+1. Install a compatible O3DE engine release and register it with O3DE Project Manager/CLI.
+2. Register this repository as an existing project and resolve every Gem dependency. The current Gem list is a starting point, not proof that every Gem name exists in every engine release.
+3. Enable Android in the engine Asset Processor platform configuration and process project assets for Android.
+4. Generate/export the Android Gradle project with O3DE's Android export workflow, then build and install the APK.
 
-Official Android export prerequisites: https://www.docs.o3de.org/docs/user-guide/platforms/android/
+Official references:
+- Android platform: https://www.docs.o3de.org/docs/user-guide/platforms/android/
+- Android project export: https://docs.o3de.org/docs/user-guide/packaging/project-export/project-export-android/
+- Level authoring: https://www.docs.o3de.org/docs/learning-guide/tutorials/environments/create-a-level/
+- Prefab JSON format: https://docs.o3de.org/docs/engine-dev/architecture/prefabs/
 
-## First-person test level
+## Level and entities to author in Editor
 
-Create a level named `EC_ACTION_TestArena` in O3DE Editor:
-- Ground plane: 40 m x 40 m, static PhysX collider.
-- Greybox cover: walls, containers and simple buildings, each with static colliders.
-- Player root at (0, 0, 1): PhysX Character Controller, Input component and Lua Script component.
-- Child camera at eye height (about 1.6 m), Camera component.
-- Assign the child camera to the controller's `CameraEntity` property.
+Create `Levels/EC_ACTION_TestArena.prefab` through O3DE Editor (File → New Level). Save it in the project's `Levels` folder. Do not hand-author component serialization by guessing UUIDs; O3DE's Editor writes version-correct component data.
 
-Attach `Assets/Scripts/ECPlayerController.lua` to the player. Create Input event names exactly:
+Build a 40 m × 40 m test arena with:
+- Ground mesh and static PhysX collider.
+- Cover walls, shipping containers and simple building shells with static colliders.
+- Player root at (0, 0, 1): PhysX Character Controller, Input component, Lua Script component.
+- Child camera at about 1.6 m eye height, Camera component; assign it to `ECPlayerController.CameraEntity`.
+- Enemy spawn points and enemy prefabs with Transform, PhysX collider, `ECEnemyHealth.lua`, and `ECEnemyAI.lua`.
+- Wave manager with `ECWaveDirector.lua`; connect its spawn-wave notification to a prefab spawner.
+- Session manager with `ECGameSession.lua`; player with `ECPlayerHealth.lua`.
+
+## Gameplay script contracts
+
+### Player
+Attach `ECPlayerController.lua` to the player. Input event names:
 `MoveForward`, `MoveBackward`, `MoveLeft`, `MoveRight`, `LookUp`, `LookDown`, `LookLeft`, `LookRight`, `Jump`.
+The character controller's grounded-state API still needs verification against the selected engine build; the current jump handler is not yet floor-gated.
 
-O3DE's documented Lua input flow uses InputEventNotificationBus and the OnPressed/OnHeld/OnReleased callbacks: https://www.docs.o3de.org/docs/user-guide/interactivity/input/using-player-input/
+### Weapon
+Attach `ECWeaponController.lua` and map `Fire`, `Aim`, `Reload`. It tracks fire cadence, ammo, aim and reload. It does not yet spawn a projectile, perform a raycast, or apply damage. Those require a weapon entity and a version-verified O3DE raycast/projectile integration.
 
-## Weapon and survival modules
+### Enemies and waves
+Attach `ECEnemyHealth.lua` and `ECEnemyAI.lua` to enemy prefabs. Set each AI's `TargetEntity` to the player. AI pursues and emits `EC_ACTION_PLAYER_DAMAGED` in attack range. Add a small receiver component/listener that calls `ECPlayerHealth:ApplyDamage(amount)` on that notification.
+Attach `ECWaveDirector.lua` to the wave manager. It emits `EC_ACTION_SPAWN_WAVE` with the wave number. A prefab spawner must instantiate the configured enemy count and call `OnEnemyDefeated` for each death.
 
-- Attach `ECWeaponController.lua` to the player/weapon entity and add input events `Fire`, `Aim`, `Reload`. It manages magazine, reserve ammo, fire cadence and reload timing. Projectile spawning, raycast hit detection, damage, sound and animations still require level-side implementation.
-- Attach `ECWaveDirector.lua` to a wave-manager entity. It publishes `EC_ACTION_SPAWN_WAVE` with the wave number. A level-side listener must spawn enemy prefabs and call `OnEnemyDefeated` when each enemy dies.
-- Attach `ECEnemyHealth.lua` to enemy prefabs. The enemy damage receiver must call `ApplyDamage(amount)`; death effects and wave notification remain level-side integration.
+### Android touch controls
+Attach `ECMobileControls.lua` to a UI bridge entity and set `PlayerEntity`. The O3DE UI layer must send these notifications to the bridge entity:
+- `EC_TOUCH_MOVE`: Vector2 in normalized -1..1 range.
+- `EC_TOUCH_LOOK`: Vector2 pointer delta.
+- `EC_TOUCH_FIRE_DOWN` / `EC_TOUCH_FIRE_UP`
+- `EC_TOUCH_AIM_DOWN` / `EC_TOUCH_AIM_UP`
+- `EC_TOUCH_RELOAD`, `EC_TOUCH_JUMP`
 
-## Input bindings
+The touch UI itself still must be created in the Editor. Add a left virtual joystick, right drag-to-look region, and Fire/Aim/Reload/Jump buttons. Persist button position, size, opacity and look sensitivity in settings before calling customization complete.
 
-For an initial desktop test, bind WASD to movement, keyboard/mouse axes to look, Space to Jump, left mouse to Fire, right mouse to Aim and R to Reload.
+## Remaining before an installable game
 
-For Android, the level still needs a real touch HUD: left virtual joystick, right drag-to-look region, and Fire/Aim/Reload/Jump buttons. These controls must write the same named input events. Add configuration for button size, opacity, position and look sensitivity before calling the mobile controls complete.
+- Author and validate the level and prefabs in O3DE Editor.
+- Wire player damage notifications and enemy death → wave director.
+- Implement weapon raycast/projectile, hit reactions, muzzle flash, sound and reload animation.
+- Create touch UI and settings screen; connect the touch bridge to the player controller's input values.
+- Add HUD, pause/restart, audio and save data.
+- Process Android assets, export Gradle, build APK, then install and launch-test on a physical Android device.
 
-## Known work remaining before an installable game
-
-- Create and commit the actual O3DE level and player/enemy/weapon prefabs.
-- Verify the character controller Lua bus against the selected engine build; validate grounded jumping and camera behavior in Game Mode.
-- Implement touch input widgets and persistent control customization.
-- Connect weapon projectiles/raycast damage, hit reactions, enemy AI/navigation, spawn points and wave completion.
-- Add HUD, pause/settings/restart, audio and save data.
-- Process Android assets, export the Gradle project, build APK, then install and launch-test on a physical Android device.
-
-The CI checks verify project metadata and Lua syntax only. They are not a substitute for an O3DE Editor play test or an APK build.
+CI validates metadata and Lua syntax only. It does not compile O3DE, open a level, validate component buses, or generate an APK.
