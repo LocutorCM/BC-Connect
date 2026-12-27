@@ -608,12 +608,12 @@ function midiRouteAllowed(cc,ch){
   if(cc===CC_MUTE||cc===CC_SOLO) return ch>=1&&ch<=7;
   if(cc===CC_GAIN||cc===CC_LOWCUT||cc===CC_COMP) return ch>=1&&ch<=6;
   if(cc===CC_PAN) return ch>=1&&ch<=8;
+  if(cc===FX_PARAM1_CC||cc===FX_PARAM2_CC) return ch===FX1_CHANNEL||ch===FX2_CHANNEL;
   if(cc>=CC_EQ_LOW&&cc<=CC_EQ_HI) return ch>=1&&ch<=6;
   if(cc>=CC_SEND_MON1&&cc<=CC_SEND_FX2) return ch>=1&&ch<=7;
   if(cc===CC_48V) return ch===1||ch===2;
   if(cc===MAIN_BUS_LIMITER_CC) return ch>=8&&ch<=12;
   if(cc===MAIN_BUS_BALANCE_CC) return ch===MAIN_BUS_CHANNEL;
-  if(cc===FX_PARAM1_CC||cc===FX_PARAM2_CC) return ch===FX1_CHANNEL||ch===FX2_CHANNEL;
   return false;
 }
 function sendCC(cc,val,ch){
