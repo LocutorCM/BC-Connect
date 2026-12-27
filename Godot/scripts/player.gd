@@ -47,17 +47,26 @@ func _build_body() -> void:
     camera.current = true
     camera.fov = 78
     add_child(camera)
-    var gun := MeshInstance3D.new()
-    var box := BoxMesh.new()
-    box.size = Vector3(0.16, 0.17, 0.62)
-    gun.mesh = box
-    gun.position = Vector3(0.28, -0.24, -0.48)
-    var metal := StandardMaterial3D.new()
-    metal.albedo_color = Color(0.075, 0.09, 0.105)
-    metal.metallic = 0.82
-    metal.roughness = 0.34
-    gun.material_override = metal
-    camera.add_child(gun)
+    var imported_rifle := load("res://assets/ec_action_art/EC_ACTION_Rifle.fbx") as PackedScene
+    if imported_rifle != null:
+        var rifle_instance := imported_rifle.instantiate()
+        rifle_instance.name = "EC_ACTION_Rifle"
+        rifle_instance.position = Vector3(0.28, -0.28, -0.55)
+        rifle_instance.rotation.x = deg_to_rad(90.0)
+        rifle_instance.scale = Vector3.ONE * 0.52
+        camera.add_child(rifle_instance)
+    else:
+        var gun := MeshInstance3D.new()
+        var box := BoxMesh.new()
+        box.size = Vector3(0.16, 0.17, 0.62)
+        gun.mesh = box
+        gun.position = Vector3(0.28, -0.24, -0.48)
+        var metal := StandardMaterial3D.new()
+        metal.albedo_color = Color(0.075, 0.09, 0.105)
+        metal.metallic = 0.82
+        metal.roughness = 0.34
+        gun.material_override = metal
+        camera.add_child(gun)
     muzzle_flash = OmniLight3D.new()
     muzzle_flash.light_color = Color(1.0, 0.63, 0.22)
     muzzle_flash.light_energy = 0.0
