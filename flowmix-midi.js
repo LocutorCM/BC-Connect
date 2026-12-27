@@ -29,14 +29,16 @@
     if(CC.EQ.includes(cc))return ch>=1&&ch<=6;
     if(Object.values(CC.SEND).includes(cc))return ch>=1&&ch<=7;
     if(cc===CC.PHANTOM)return ch===1||ch===2;
-    if(cc===CC.LIMITER)return ch>=8&&ch<=12;\n    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
+    if(cc===CC.LIMITER)return ch>=8&&ch<=12;
+    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;\n    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
     if(cc===CC.BALANCE)return ch===BUS.main;
     return false;
   };
   const sendCC=(cc,value,ch)=>{
-    if(!output){if(window.Flow8BLE?.connected){const ok=window.Flow8BLE.sendCC(cc,value,ch);if(!ok)setStatus('BLE: control no mapeado; no se envió.');return ok;}setStatus('Conecta la FLOW 8 por USB MIDI o Bluetooth LE');return false;}
     if(!routeAllowed(cc,ch)){setStatus('Bloqueado: CC '+cc+' no permitido en canal MIDI '+ch);return false;}
     if(!Number.isFinite(Number(value))){setStatus('Valor MIDI no válido');return false;}
+    if(window.Flow8BLE?.connected){const ok=window.Flow8BLE.sendCC(cc,value,ch);if(!ok)setStatus('BLE: parámetro sin mapeo; no se envió.');return ok;}
+    if(!output){setStatus('Conecta la FLOW 8 por USB MIDI o Bluetooth LE');return false;}
     output.send([0xB0|(ch-1),cc,clamp(Math.round(value),0,127)]);
     return true;
   };
@@ -72,7 +74,7 @@
   // applied individually through the documented CC/PC map. Never recall phantom,
   // low-cut, limiter, routing, or undocumented parameters automatically.
   function syncChannelToHardware(i){
-    const ch=channels?.[i];if(!ch||!output)return;
+    const ch=channels?.[i];if(!ch||(!output&&!window.Flow8BLE?.connected))return;
     const midiCh=i+1;
     if(ch.levels){
       sendCC(CC.FADER,raw(ch.levels.main),midiCh);
@@ -91,14 +93,14 @@
     }
   }
   function syncMastersToHardware(){
-    if(!output)return;
+    if(!output&&!window.Flow8BLE?.connected)return;
     ['main','mon1','mon2','fx1','fx2'].forEach(id=>{
       const m=masters?.[id];if(m)sendMasterFader(id,m.level);
     });
     if(masters?.main)sendCC(CC.BALANCE,raw(Number(masters.main.balance)+50,100),BUS.main);
   }
   function syncSupportedStateToHardware(){
-    if(!output)return;
+    if(!output&&!window.Flow8BLE?.connected)return;
     channels?.forEach((_,i)=>syncChannelToHardware(i));
     syncMastersToHardware();
     if(Number.isInteger(fx1Preset))sendFXPreset('fx1',fx1Preset);
@@ -242,7 +244,7 @@
     const fxList=t.closest?.('#fx1List button, #fx2List button');
     if(fxList){const list=fxList.parentElement,id=list.id==='fx1List'?'fx1':'fx2',index=[...list.children].indexOf(fxList);setTimeout(()=>sendFXPreset(id,index),0);return;}
     if(t.closest?.('#fx1List,#fx2List')===null&&t.textContent?.trim()==='TAP TEMPO'){
-      if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
+      if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
@@ -321,6 +323,51 @@
     const originalWizardApply=window.wizardApply;
     window.wizardApply=function(){originalWizardApply();setTimeout(syncSupportedStateToHardware,80);};
   }
+
+
+  function applyBlePairs(pairs,fromDump){
+    let changed=false;
+    for(const [key,v0] of pairs){
+      const [cs,ccs]=key.split(':'),ch=Number(cs),cc=ccs==='pc'?'pc':Number(ccs),v=Number(v0);
+      if(ch>=1&&ch<=7){const c=channels[ch-1];if(!c)continue;
+        if(cc===7){c.levels.main=v/127*100;changed=true;}
+        else if([14,15,16,17].includes(cc)){c.levels[({14:'mon1',15:'mon2',16:'fx1',17:'fx2'})[cc]]=v/127*100;changed=true;}
+        else if(cc===5){c.mute=v>0;changed=true;}
+        else if(cc===6){c.solo=v>0;changed=true;}
+        else if(cc===10){c.pan=clamp(v/127*100-50,-50,50);changed=true;}
+        else if(cc===8){c.gain=clamp(v/127*80-20,0,60);changed=true;}
+        else if(cc===9){c.lowCut=v>0;c.lowCutValue=v;changed=true;}
+        else if(cc===11){c.comp=v/127*100;changed=true;}
+        else if(cc>=1&&cc<=4){c.eq[cc-1]=clamp(v/127*30-15,-12,12);changed=true;}
+        else if(cc===12){c.phantom=v>0;changed=true;}
+      }else{
+        const id=({8:'main',9:'mon1',10:'mon2',11:'fx1',12:'fx2'})[ch];
+        if(id&&cc===7){masters[id].level=v/127*100;changed=true;}
+        else if(ch===8&&cc===10){masters.main.balance=clamp(v/127*100-50,-50,50);changed=true;}
+        else if(id&&cc===8){masters[id].limiter=v>0;changed=true;}
+        else if(id&&cc>=11&&cc<=19){masters[id].eq9[cc-11]=clamp(v/127*30-15,-15,15);changed=true;}
+        else if((ch===14||ch===15)&&cc===1){window['fx'+(ch===14?1:2)+'ParamValue']=v/127*100;changed=true;}
+        else if((ch===14||ch===15)&&cc===2){window['fx'+(ch===14?1:2)+'Param2Value']=v>0;changed=true;}
+        else if((ch===14||ch===15)&&cc==='pc'){if(ch===14)fx1Preset=Math.max(0,v-1);else fx2Preset=Math.max(0,v-1);changed=true;}
+        else if(ch===16&&cc===1){const b=document.getElementById('fxMuteBtn');if(b)b.classList.toggle('on',v>0);changed=true;}
+      }
+    }
+    if(changed){
+      if(typeof renderMixer==='function')renderMixer();
+      if(typeof renderStage==='function'&&document.getElementById('view-stage')?.classList.contains('active'))renderStage();
+      if(typeof renderFxChannelSends==='function'&&document.getElementById('view-fx')?.classList.contains('active'))renderFxChannelSends();
+      const ci=document.getElementById('editPhantom')?.dataset.channelIndex;
+      if(ci!==undefined&&ci!==null&&document.getElementById('channelSheet')?.classList.contains('open')&&typeof openChannel==='function')openChannel(Number(ci));
+      const title=document.getElementById('masterTitle')?.textContent||'';
+      if(document.getElementById('masterSheet')?.classList.contains('open')&&typeof openMaster==='function'){
+        const id=title.includes('MON 1')?'mon1':title.includes('MON 2')?'mon2':title.includes('FX 1')?'fx1':title.includes('FX 2')?'fx2':'main';openMaster(id);
+      }
+      if(fromDump)setStatus('Sincronización BLE recibida desde la mezcladora.');
+    }
+  }
+  window.Flow8BLE?.onParams?.(applyBlePairs);
+  window.addEventListener('flow8:meters',e=>{window.flow8MeterData=e.detail;});
+  window.addEventListener('flow8:snapshots',e=>{window.flow8SnapshotNames=e.detail;});
 
   buildUI();
   document.addEventListener('DOMContentLoaded',buildUI);
