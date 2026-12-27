@@ -17,3 +17,5 @@ Ejecuta gradle assembleDebug. La APK queda en app/build/outputs/apk/debug/app-de
 GitHub Actions compila la APK en cada actualización de esta rama y publica el artefacto de compilación.
 
 Fuente: https://archive.org/developers/
+
+Builds are published as GitHub Actions artifacts from the `ec-movies-android` branch.
