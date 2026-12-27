@@ -15,6 +15,8 @@ var cooldown := false
 var reloading := false
 var pitch := 0.0
 var weapon_root: Node3D
+var muzzle_flash: MeshInstance3D
+var muzzle_light: OmniLight3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -55,6 +57,31 @@ func _build_weapon() -> void:
 	_weapon_box(Vector3(0, -0.22, -0.18), Vector3(0.14, 0.28, 0.20), grip_mat)
 	_weapon_box(Vector3(0, 0.24, -0.12), Vector3(0.08, 0.06, 0.20), grip_mat)
 	_weapon_box(Vector3(0, 0.22, -0.48), Vector3(0.10, 0.04, 0.12), grip_mat)
+	_weapon_box(Vector3(0, 0.02, 0.42), Vector3(0.22, 0.10, 0.22), body_mat)
+	_weapon_box(Vector3(0, 0.18, -0.72), Vector3(0.12, 0.045, 0.10), grip_mat)
+	_weapon_box(Vector3(0, 0.27, -0.12), Vector3(0.035, 0.06, 0.30), metal_mat)
+	muzzle_flash = MeshInstance3D.new()
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.10
+	flash_mesh.height = 0.34
+	muzzle_flash.mesh = flash_mesh
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.albedo_color = Color(1.0, 0.52, 0.12)
+	flash_mat.emission_enabled = true
+	flash_mat.emission = Color(1.0, 0.25, 0.035)
+	flash_mat.emission_energy_multiplier = 3.0
+	muzzle_flash.material_override = flash_mat
+	muzzle_flash.position = Vector3(0, 0.02, -1.13)
+	muzzle_flash.visible = false
+	weapon_root.add_child(muzzle_flash)
+	muzzle_light = OmniLight3D.new()
+	muzzle_light.position = muzzle_flash.position
+	muzzle_light.light_color = Color(1.0, 0.38, 0.10)
+	muzzle_light.light_energy = 2.4
+	muzzle_light.omni_range = 4.5
+	muzzle_light.visible = false
+	weapon_root.add_child(muzzle_light)
 
 func _mat(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -120,6 +147,7 @@ func shoot() -> void:
 	ammo -= 1
 	ammo_changed.emit(ammo, reserve)
 	if weapon_root:
+		_show_muzzle_flash()
 		weapon_root.position.z = -0.64
 		var tween := create_tween()
 		tween.tween_property(weapon_root, "position:z", -0.58, 0.09)
@@ -130,6 +158,16 @@ func shoot() -> void:
 			hit.take_damage(34)
 	await get_tree().create_timer(0.115).timeout
 	cooldown = false
+
+func _show_muzzle_flash() -> void:
+	if not is_instance_valid(muzzle_flash):
+		return
+	muzzle_flash.visible = true
+	muzzle_light.visible = true
+	await get_tree().create_timer(0.055).timeout
+	if is_instance_valid(muzzle_flash):
+		muzzle_flash.visible = false
+		muzzle_light.visible = false
 
 func reload_weapon() -> void:
 	if reloading or ammo >= 30 or reserve <= 0:
