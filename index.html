@@ -189,7 +189,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
       <button class="btn primary" onclick="openWizard()">Assisted Setup</button>
     </div>
     <div class="grid2">
-      <div class="card"><h2>Bluetooth · FLOW 8</h2>
+      <div class="card"><h2>Bluetooth LE · FLOW 8</h2>
         <p class="sub" id="btMenuState">Sin conectar.</p>
         <div class="row" style="margin-top:14px;flex-wrap:wrap">
           <button class="btn primary" onclick="connectBluetooth()">Buscar y conectar</button>
@@ -224,7 +224,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
       <p class="sub" style="line-height:1.65">
         <b>Control USB MIDI disponible:</b> faders de entradas y buses, Mute/Solo, Pan, Gain, compresor, EQ de 4 bandas, envíos MON/FX, 48 V (mantener pulsado 2 segundos), presets FX y Tap Tempo.
         <br><br><b>Local o no verificado:</b> Low-Cut ON/OFF (el MIDI controla una frecuencia continua), limitador ON/OFF, EQ gráfico de 9 bandas, routing USB, footswitch, medidores reales (el medidor queda inactivo porque MIDI no devuelve niveles), EZ-GAIN y mezcla de prueba del micrófono del ordenador.
-        <br><br><b>No disponible:</b> control por Bluetooth BLE, retorno MIDI, sincronización con los controles físicos y lectura de escenas del hardware. No se enviarán órdenes para esas funciones.
+        <br><br><b>En validación:</b> sincronización completa de parámetros desde los controles físicos, lectura de medidores y escenas. El control BLE envía únicamente mensajes mapeados. No se enviarán órdenes para esas funciones.
       </p>
     </div>
   </section>
@@ -239,10 +239,10 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 </nav>
 
 <div class="sheetWrap" id="btSheet"><div class="sheet">
-  <div class="sheetHead"><div><h2>ᛒ Conectar FLOW 8</h2><div class="sub">Bluetooth LE · Web Bluetooth</div></div>
+  <div class="sheetHead"><div><h2>ᛒ Conectar FLOW 8</h2><div class="sub">Bluetooth LE · Web Bluetooth · control FLOW 8</div></div>
   <button class="iconBtn" onclick="closeSheet('btSheet')">✕</button></div>
   <div class="card"><b>Antes de conectar</b>
-    <p class="sub" style="line-height:1.6">1. Enciende la FLOW 8 y activa Bluetooth.<br>2. Cierra la app oficial.<br>3. Abre esta página en Chrome por HTTPS o localhost.<br>4. Busca y elige tu FLOW 8.</p>
+    <p class="sub" style="line-height:1.6">1. Enciende la FLOW 8.<br>2. Para el primer uso: MENU > PAIRING > PAIR APP y confirma.<br>3. Abre esta página en Chrome Android o Chromium por HTTPS.<br>4. Busca FLOW 8 LE y concede el permiso Bluetooth.<br>5. La FLOW 8 recuerda un solo cliente; emparejar FLOW Mix sustituye la app anterior.</p>
     <div class="row" style="flex-wrap:wrap;margin-top:14px">
       <button class="btn primary" onclick="connectBluetooth()">Buscar FLOW 8</button>
       <button class="btn" onclick="connectBluetooth(true)">Buscar cualquier dispositivo</button>
@@ -373,7 +373,7 @@ function openBluetooth(){
 }
 function setBtUI(on,name='FLOW 8',state='Sin conectar'){
   $('btDot').classList.toggle('on',on);$('btName').textContent=name;$('btState').textContent=state;
-  $('btMenuState').textContent=on?`BLE detectado: ${name}. Solo descubrimiento; no controla la mezcladora.`:'Sin conectar.';
+  $('btMenuState').textContent=on?`BLE detectado: ${name}. Control Bluetooth LE disponible.`:'Sin conectar.';
   $('btBtn').textContent=on?'ᛒ BLE detectado':'ᛒ Conectar FLOW 8';
   $('btBtn').classList.toggle('connected',on);
 }
@@ -1092,6 +1092,6 @@ renderSnapshots();
 syncPhantom();
 setBtUI(false);
 </script>
-<script src="flowmix-midi.js"></script>
+<script src="flowmix-midi.js"></script>\n<script src="flowmix-ble.js"></script>
 </body>
 </html>
