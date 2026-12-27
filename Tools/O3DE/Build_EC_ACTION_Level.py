@@ -213,6 +213,7 @@ def main():
     input_component = add_component(player, "Input", required=True)
     set_asset_property(input_component, PROJECT_ASSETS["input_bindings"], ["bindings"])
     add_component(player, "PhysX Character Controller", required=True)
+    add_component(player, "PhysX Character Gameplay", required=True)
     player_controller = add_lua(player, PROJECT_ASSETS["player_script"])
     camera = create_entity("EC_ACTION_Player_Camera", (0.0, 0.0, 1.6), player)
     add_component(camera, "Camera", required=True)

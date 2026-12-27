@@ -26,6 +26,8 @@ function ECPlayerController:OnActivate()
     self.touchMoveX, self.touchMoveY = 0.0, 0.0
     self.touchLookX, self.touchLookY = 0.0, 0.0
     self.verticalSpeed, self.pitchRadians = 0.0, 0.0
+    self.jumpRequested = false
+    pcall(function() CharacterGameplayRequestBus.Event.SetGravityMultiplier(self.entityId, 0.0) end)
     connectAxis(self, "MoveRight", "moveX", 1.0)
     connectAxis(self, "MoveLeft", "moveX", -1.0)
     connectAxis(self, "MoveForward", "moveY", 1.0)
@@ -49,9 +51,9 @@ function ECPlayerController:OnActivate()
         end
     end)
     listen("Jump", function(value)
-        if value == true or value == 1 then self.verticalSpeed = self.Properties.JumpSpeed end
+        if value == true or value == 1 then self.jumpRequested = true end
     end)
-    local jumpCallbacks = { OnPressed = function() self.verticalSpeed = self.Properties.JumpSpeed end }
+    local jumpCallbacks = { OnPressed = function() self.jumpRequested = true end }
     self.jumpHandler = InputEventNotificationBus.Connect(jumpCallbacks, InputEventNotificationId("Jump"))
     self.tickHandler = TickBus.Connect(self)
 end
@@ -75,6 +77,14 @@ function ECPlayerController:OnTick(deltaTime, timePoint)
     local basis = TransformBus.Event.GetWorldTM(self.entityId)
     local direction = (basis:GetBasisY() * y) + (basis:GetBasisX() * x)
     if direction:GetLength() > 1.0 then direction = direction:GetNormalized() end
+    local grounded = false
+    local groundQueryOk, groundResult = pcall(function()
+        return CharacterGameplayRequestBus.Event.IsOnGround(self.entityId)
+    end)
+    if groundQueryOk then grounded = groundResult end
+    if self.jumpRequested and grounded then self.verticalSpeed = self.Properties.JumpSpeed end
+    self.jumpRequested = false
+    if grounded and self.verticalSpeed < 0.0 then self.verticalSpeed = 0.0 end
     self.verticalSpeed = self.verticalSpeed - self.Properties.Gravity * deltaTime
     CharacterRequestBus.Event.AddVelocityForTick(self.entityId, Vector3(
         direction.x * self.Properties.MoveSpeed,
