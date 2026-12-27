@@ -471,7 +471,7 @@ function renderMixer(){
   channels.forEach((ch,i)=>{
     if(ch.hidden&&!hideMode)return;
     const strip=document.createElement('article');
-    strip.className='strip';strip.style.setProperty('--c',ch.color);
+    strip.className='strip';strip.dataset.channelIndex=i;strip.style.setProperty('--c',ch.color);
     strip.style.opacity=ch.hidden?.38:1;
     strip.innerHTML=`
       <div class="stripHead" title="Click para configurar ${ch.name}">
@@ -617,8 +617,8 @@ function openChannel(i){
         <select id="editIcon">${['🎤','🎙️','🎸','🎹','🥁','🎧','📱','💻','🎛️','🔊'].map(x=>`<option ${x===ch.icon?'selected':''}>${x}</option>`).join('')}</select>
         <label style="display:block;margin-top:13px">Color</label>
         <input type="color" id="editColor" value="${ch.color}" style="width:100%;height:44px;border:0;background:transparent">
-        <div class="row" style="margin-top:13px"><b>MUTE</b><button class="toggle red ${ch.mute?'on':''}" id="editMute">${ch.mute?'ON':'OFF'}</button></div>
-        <div class="row" style="margin-top:12px"><b>SOLO</b><button class="toggle yellow ${ch.solo?'on':''}" id="editSolo">${ch.solo?'ON':'OFF'}</button></div>
+        <div class="row" style="margin-top:13px"><b>MUTE</b><button class="toggle red ${ch.mute?'on':''}" id="editMute" data-channel-index="${i}">${ch.mute?'ON':'OFF'}</button></div>
+        <div class="row" style="margin-top:12px"><b>SOLO</b><button class="toggle yellow ${ch.solo?'on':''}" id="editSolo" data-channel-index="${i}">${ch.solo?'ON':'OFF'}</button></div>
       </div>
 
       <div class="card">
@@ -632,12 +632,12 @@ function openChannel(i){
 
         <div class="row" style="margin-top:14px">
           <div><b>48V Phantom Power</b><div class="sub">Solo Mic 1 y Mic 2</div></div>
-          <button class="toggle ${ch.phantom?'on':''}" id="editPhantom" ${i>1?'disabled style="opacity:.35"':''}>${ch.phantom?'ON':'OFF'}</button>
+          <button class="toggle ${ch.phantom?'on':''}" id="editPhantom" data-channel-index="${i}" ${i>1?'disabled style="opacity:.35"':''}>${ch.phantom?'ON':'OFF'}</button>
         </div>
 
         <div class="row" style="margin-top:13px">
           <div><b>Low-Cut</b><div class="sub">Filtro pasa-altos para quitar ruidos graves</div></div>
-          <button class="toggle ${ch.lowCut?'on':''}" id="editLowCut">${ch.lowCut?'ON':'OFF'}</button>
+          <button class="toggle ${ch.lowCut?'on':''}" id="editLowCut" data-channel-index="${i}">${ch.lowCut?'ON':'OFF'}</button>
         </div>
 
         <div class="row" style="margin-top:15px"><b>Pan</b><span class="value" id="panVal">${panText(ch.pan)}</span></div>
@@ -816,7 +816,7 @@ function renderStage(){
   channels.forEach((ch,i)=>{
     if(ch.hidden)return;
     const el=document.createElement('div');
-    el.className='stageItem'+(ch.mute?' muted':'');
+    el.className='stageItem'+(ch.mute?' muted':'');el.dataset.channelIndex=i;
     el.style.left=ch.x+'%';el.style.top=ch.y+'%';el.style.setProperty('--c',ch.color);
     el.innerHTML=`<div class="bubble">${ch.icon}</div><b>${ch.name}</b>
       <small>${ch.mute?'MUTED · doble click para activar':effectiveDb(ch,'main')+' · doble click para mutear'}</small>`;
