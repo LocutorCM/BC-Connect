@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      # Includes the standalone BLE transport as well as the existing UI and MIDI bridge.
+      # Syntax-check the UI, USB MIDI bridge, and bidirectional BLE transport.
       - name: Validate JavaScript syntax
         run: |
           node --check flow8.js
