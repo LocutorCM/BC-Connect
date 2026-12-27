@@ -1,0 +1,259 @@
+/* FLOW Mix · Behringer FLOW 8 USB-MIDI bridge
+ * Output-only. Routing is guarded by the documented FLOW 8 map.
+ * No BLE control, MIDI feedback, meter readback or undocumented SysEx.
+ */
+(() => {
+  'use strict';
+  const CC={FADER:7,MUTE:5,SOLO:6,GAIN:8,LOWCUT:9,COMP:11,PAN:10,
+    EQ:[1,2,3,4],SEND:{mon1:14,mon2:15,fx1:16,fx2:17},PHANTOM:12,
+    FX_PARAM:1,LIMITER:8,BALANCE:10};
+  const BUS={main:8,mon1:9,mon2:10,fx1:11,fx2:12};
+  const FX={fx1:14,fx2:15},SNAPSHOT=16;
+  let access=null,output=null,ui=null,phantomTimer=null,phantomPress=null,suppressPhantomClick=false;
+
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const raw=(v,max=100)=>Math.round(clamp(Number(v)||0,0,max)*127/max);
+  const setStatus=(msg)=>{
+    const s=document.getElementById('usbMidiStatus');
+    if(s)s.textContent=msg;
+    const b=document.getElementById('usbMidiBtn');
+    if(b)b.classList.toggle('connected',!!output);
+  };
+  const routeAllowed=(cc,ch)=>{
+    if(!Number.isInteger(cc)||cc<0||cc>127||!Number.isInteger(ch)||ch<1||ch>16)return false;
+    if(cc===CC.FADER)return ch>=1&&ch<=12;
+    if(cc===CC.MUTE||cc===CC.SOLO)return ch>=1&&ch<=7;
+    if(cc===CC.GAIN||cc===CC.LOWCUT||cc===CC.COMP)return ch>=1&&ch<=6;
+    if(cc===CC.PAN)return ch>=1&&ch<=8;
+    if(cc===CC.FX_PARAM)return ch===FX.fx1||ch===FX.fx2;
+    if(CC.EQ.includes(cc))return ch>=1&&ch<=6;
+    if(Object.values(CC.SEND).includes(cc))return ch>=1&&ch<=7;
+    if(cc===CC.PHANTOM)return ch===1||ch===2;
+    if(cc===CC.LIMITER)return ch>=8&&ch<=12;
+    if(cc===CC.BALANCE)return ch===BUS.main;
+    return false;
+  };
+  const sendCC=(cc,value,ch)=>{
+    if(!output){setStatus('Conecta la FLOW 8 por USB MIDI');return false;}
+    if(!routeAllowed(cc,ch)){setStatus('Bloqueado: CC '+cc+' no permitido en canal MIDI '+ch);return false;}
+    if(!Number.isFinite(Number(value))){setStatus('Valor MIDI no válido');return false;}
+    output.send([0xB0|(ch-1),cc,clamp(Math.round(value),0,127)]);
+    return true;
+  };
+  const sendPC=(program,ch)=>{
+    if(!output)return false;
+    if(![FX.fx1,FX.fx2,SNAPSHOT].includes(ch)||!Number.isInteger(program)||program<1||program>16){
+      setStatus('Cambio de programa bloqueado por destino no válido');return false;
+    }
+    output.send([0xC0|(ch-1),program-1]);return true;
+  };
+  const inputChannel=i=>Number.isInteger(i)&&i>=0&&i<=6?i+1:null;
+  const sendInputFader=(i,value)=>{
+    const ch=inputChannel(i);if(!ch)return;
+    if(currentLayer==='main')sendCC(CC.FADER,raw(value),ch);
+    else if(CC.SEND[currentLayer])sendCC(CC.SEND[currentLayer],raw(value),ch);
+  };
+  const sendMasterFader=(layer,value)=>{
+    const ch=BUS[layer];if(ch)sendCC(CC.FADER,raw(value),ch);
+  };
+  const sendInputBool=(i,kind,on)=>{
+    const ch=inputChannel(i);if(!ch)return;
+    if(kind==='mute'||kind==='solo')sendCC(kind==='mute'?CC.MUTE:CC.SOLO,on?127:0,ch);
+  };
+  const sendGain=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.GAIN,raw(value,60),i+1);};
+  const sendPan=(i,value)=>{if(i>=0&&i<=6)sendCC(CC.PAN,raw(Number(value)+50,100),i+1);};
+  const sendLowCut=(i,on)=>{if(i>=0&&i<=5)sendCC(CC.LOWCUT,on?127:0,i+1);};
+  const sendComp=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.COMP,raw(value),i+1);};
+  const sendEQ=(i,band,value)=>{if(i>=0&&i<=5&&band>=0&&band<4)sendCC(CC.EQ[band],raw(Number(value)+12,24),i+1);};
+  const sendSend=(i,id,value)=>{const ch=inputChannel(i),cc=CC.SEND[id];if(ch&&cc)sendCC(cc,raw(value),ch);};
+  const sendLimiter=(layer,on)=>{const ch=BUS[layer];if(ch)sendCC(CC.LIMITER,on?127:0,ch);};
+  const sendFXPreset=(id,index)=>{if(FX[id])sendPC(index+1,FX[id]);};
+  const channelIndexFrom=(el)=>{
+    const strip=el?.closest?.('.strip:not(.master)');
+    return strip&&strip.dataset.channelIndex!==undefined?Number(strip.dataset.channelIndex):null;
+  };
+
+  function buildUI(){
+    const head=document.querySelector('.headBtns');
+    if(head&&!document.getElementById('usbMidiBtn')){
+      const b=document.createElement('button');b.id='usbMidiBtn';b.className='btBtn';
+      b.textContent='♫ USB MIDI';b.addEventListener('click',openMidi);
+      head.insertBefore(b,head.firstChild);
+    }
+    const status=document.querySelector('.btStatus');
+    if(status&&!document.getElementById('usbMidiStatus')){
+      const s=document.createElement('span');s.id='usbMidiStatus';s.textContent='USB MIDI sin conectar';
+      status.appendChild(document.createElement('br'));status.appendChild(s);
+    }
+    if(!document.getElementById('midiSheet')){
+      const w=document.createElement('div');w.id='midiSheet';w.className='sheetWrap';
+      w.innerHTML='<div class="sheet"><div class="sheetHead"><div><h2>♫ USB MIDI · FLOW 8</h2><div class="sub">Control por USB · solo salida MIDI</div></div><button class="iconBtn" id="midiClose">✕</button></div><div class="card"><p class="sub">Conecta la FLOW 8 por USB al equipo. Usa Chrome o Edge en HTTPS o localhost y concede permiso MIDI.</p><label>Dispositivo MIDI de salida</label><select id="midiOutputSelect"></select><div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary" id="midiRefresh">Buscar dispositivos</button><button class="btn primary" id="midiChoose">Conectar salida</button><button class="btn danger" id="midiDisconnect">Desconectar</button></div><p class="sub" id="midiHelp" style="margin-top:12px">No hay conexión MIDI.</p></div><h2 style="margin:16px 0 9px">Registro</h2><div class="log" id="midiLog">Listo para buscar dispositivos MIDI.</div><p class="sub" style="margin-top:11px">MIDI es unidireccional: no hay lectura del estado físico ni confirmación de que la mezcladora aplicó cada cambio. Bluetooth no se usa para enviar órdenes.</p></div>';
+      document.body.appendChild(w);
+      w.addEventListener('click',e=>{if(e.target===w)w.classList.remove('open');});
+      document.getElementById('midiClose').onclick=()=>w.classList.remove('open');
+      document.getElementById('midiRefresh').onclick=refreshOutputs;
+      document.getElementById('midiChoose').onclick=chooseOutput;
+      document.getElementById('midiDisconnect').onclick=disconnect;
+    }
+  }
+  function log(msg){
+    const el=document.getElementById('midiLog');if(!el)return;
+    el.textContent+='\n['+new Date().toLocaleTimeString()+'] '+msg;el.scrollTop=el.scrollHeight;
+  }
+  async function openMidi(){
+    buildUI();document.getElementById('midiSheet').classList.add('open');
+    if(!navigator.requestMIDIAccess){setStatus('Web MIDI no disponible en este navegador');log('Usa Chrome o Edge en un equipo con soporte Web MIDI.');return;}
+    if(!window.isSecureContext){setStatus('Requiere HTTPS o localhost');log('Abre la página por HTTPS o localhost.');return;}
+    if(!access){
+      try{
+        access=await navigator.requestMIDIAccess({sysex:false});
+        access.onstatechange=refreshOutputs;
+        log('Permiso MIDI concedido.');await refreshOutputs();
+      }catch(e){setStatus('No se pudo acceder a MIDI');log(e.name+' · '+e.message);return;}
+    }else await refreshOutputs();
+    const outputs=[...access.outputs.values()];
+    const match=outputs.find(o=>/FLOW\s*8|BEHRINGER.*FLOW/i.test(o.name||''));
+    if(match){selectOutput(match.id);log('Salida FLOW 8 seleccionada automáticamente: '+match.name);}
+    else if(outputs.length===1){selectOutput(outputs[0].id);log('Única salida disponible: '+outputs[0].name);}
+    else if(outputs.length>1){log('Elige la salida correspondiente a FLOW 8.');}
+    else{setStatus('No se detectó salida MIDI USB');log('Conecta la FLOW 8 por USB y pulsa Buscar dispositivos.');}
+  }
+  async function refreshOutputs(){
+    const sel=document.getElementById('midiOutputSelect');if(!sel)return;
+    if(!access){try{access=await navigator.requestMIDIAccess({sysex:false});access.onstatechange=refreshOutputs;}catch(e){log('MIDI: '+e.message);return;}}
+    const keep=output?.id;sel.innerHTML='';
+    [...access.outputs.values()].forEach(o=>{const op=document.createElement('option');op.value=o.id;op.textContent=o.name||'MIDI Output';sel.appendChild(op);});
+    if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;
+    const help=document.getElementById('midiHelp');
+    if(help)help.textContent=sel.options.length?sel.options.length+' salida(s) MIDI disponibles. Selecciona FLOW 8.':'No se detectaron salidas MIDI.';
+    log('Salidas disponibles: '+sel.options.length);
+  }
+  function chooseOutput(){
+    const id=document.getElementById('midiOutputSelect')?.value;
+    if(!id){log('No hay una salida seleccionada.');return;}
+    selectOutput(id);
+  }
+  function selectOutput(id){
+    output=access?.outputs.get(id)||null;
+    if(output){setStatus('USB MIDI conectado: '+output.name);log('Salida activa: '+output.name);document.getElementById('midiHelp').textContent='Conectado. Los controles compatibles enviarán MIDI.';}
+    else setStatus('Salida MIDI desconectada');
+  }
+  function disconnect(){
+    output=null;setStatus('USB MIDI desconectado');
+    const h=document.getElementById('midiHelp');if(h)h.textContent='Desconectado.';
+    log('Salida MIDI desconectada.'); 
+  }
+
+  // Range controls: target handlers in FLOW Mix update app state before this listener runs.
+  document.addEventListener('input',e=>{
+    const el=e.target;if(!(el instanceof HTMLInputElement))return;
+    const id=el.id;
+    let m=id.match(/^fader(\d+)$/);
+    if(m){sendInputFader(+m[1],+el.value);return;}
+    if(id==='editGain'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendGain(i,+el.value);if(currentLayer!=='main')sendInputFader(i,channels[i]?.levels[currentLayer]??0);return;}
+    if(id==='editPan'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendPan(i,+el.value);return;}
+    if(id==='editComp'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendComp(i,+el.value);return;}
+    if(id==='mLevel'){sendMasterFader(document.getElementById('masterTitle')?.textContent?.includes('MON 1')?'mon1':document.getElementById('masterTitle')?.textContent?.includes('MON 2')?'mon2':document.getElementById('masterTitle')?.textContent?.includes('FX 1')?'fx1':document.getElementById('masterTitle')?.textContent?.includes('FX 2')?'fx2':'main',+el.value);return;}
+    if(id==='mBalance'){
+      const title=document.getElementById('masterTitle')?.textContent||'';
+      if(title.includes('MAIN'))sendCC(CC.BALANCE,raw(+el.value+50),BUS.main);
+      else setStatus('Balance MIDI solo disponible para MAIN OUT');return;
+    }
+    if(id==='fx1Param'){sendCC(CC.FX_PARAM,raw(+el.value),FX.fx1);return;}
+    if(id==='tempo'){sendCC(CC.FX_PARAM,raw((+el.value-40)/200*100),FX.fx2);return;}
+    if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendSend(i,el.dataset.send,+el.value);return;}
+    if(el.dataset.fxsend){const i=Number(el.closest('.card')?.querySelector('.row b')?.textContent);const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
+    if(el.closest('#eqControls')){
+      const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);
+      const controls=[...document.querySelectorAll('#eqControls .control')],band=controls.indexOf(el.closest('.control'));
+      sendEQ(i,band,+el.value);return;
+    }
+    if(el.closest('#mEqControls'))setStatus('EQ gráfico de 9 bandas: no existe mapeo MIDI verificado; no se envió.');
+    if(el.closest('.strip.master .fader'))sendMasterFader(currentLayer,+el.value);
+  });
+
+  // Capture the identity before click handlers rebuild the corresponding DOM.
+  document.addEventListener('click',e=>{
+    const t=e.target;
+    const stripMute=t.closest?.('.msBtns button');
+    if(stripMute){
+      const i=channelIndexFrom(stripMute),kind=[...stripMute.parentElement.children].indexOf(stripMute)===0?'mute':'solo';
+      if(i!==null)setTimeout(()=>sendInputBool(i,kind,channels[i]?.[kind]),0);
+      return;
+    }
+    if(t.id==='editMute'||t.id==='editSolo'){
+      const i=Number(t.dataset.channelIndex),kind=t.id==='editMute'?'mute':'solo';
+      setTimeout(()=>sendInputBool(i,kind,channels[i]?.[kind]),0);return;
+    }
+    if(t.id==='editLowCut'){
+      const i=Number(t.dataset.channelIndex);setTimeout(()=>sendLowCut(i,channels[i]?.lowCut),0);return;
+    }
+    if(t.id==='mLimiter'){
+      const title=document.getElementById('masterTitle')?.textContent||'';
+      const layer=title.includes('MON 1')?'mon1':title.includes('MON 2')?'mon2':title.includes('FX 1')?'fx1':title.includes('FX 2')?'fx2':'main';
+      setTimeout(()=>sendLimiter(layer,masters[layer]?.limiter),0);return;
+    }
+    const fxList=t.closest?.('#fx1List button, #fx2List button');
+    if(fxList){const list=fxList.parentElement,id=list.id==='fx1List'?'fx1':'fx2',index=[...list.children].indexOf(fxList);setTimeout(()=>sendFXPreset(id,index),0);return;}
+    if(t.closest?.('#fx1List,#fx2List')===null&&t.textContent?.trim()==='TAP TEMPO'){
+      if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
+      return;
+    }
+    const snap=t.closest?.('.snapshot .primary');
+    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0&&index<16)setTimeout(()=>sendPC(index+1,SNAPSHOT),0);return;}
+    const masterMute=t.id==='masterMute'||t.id==='mMute';
+    if(masterMute)setStatus('Mute de bus no tiene un mensaje MIDI documentado en este mapa.');
+  },true);
+
+  // Stage double-click mute is also an input mute command.
+  document.addEventListener('dblclick',e=>{
+    const item=e.target.closest?.('.stageItem');if(!item)return;
+    const idx=item.dataset.channelIndex;if(idx!==undefined)setTimeout(()=>sendInputBool(Number(idx),'mute',channels[Number(idx)]?.mute),0);
+  },true);
+
+  // Phantom power: activate only after a deliberate 2-second hold; tap deactivates.
+  function phantomButton(t){return t?.closest?.('#editPhantom,#phantom1,#phantom2')||null;}
+  document.addEventListener('pointerdown',e=>{
+    const b=phantomButton(e.target);if(!b)return;
+    const i=b.id==='phantom1'?0:b.id==='phantom2'?1:Number(b.dataset.channelIndex);
+    if(!Number.isInteger(i)||i<0||i>1||channels[i]?.phantom)return;
+    clearTimeout(phantomTimer);phantomPress={button:b,index:i,activated:false};
+    phantomTimer=setTimeout(()=>{
+      channels[i].phantom=true;phantomPress.activated=true;sendCC(CC.PHANTOM,127,i+1);
+      if(b.id==='editPhantom'){b.classList.add('on');b.textContent='ON';}
+      else syncPhantom();
+      setStatus('48 V activado en MIC '+(i+1)+' · confirma en la mezcladora');
+      suppressPhantomClick=true;
+    },2000);
+  },true);
+  document.addEventListener('pointerup',()=>{
+    if(!phantomPress)return;
+    clearTimeout(phantomTimer);
+    if(!phantomPress.activated)suppressPhantomClick=true;
+    phantomPress=null;
+  },true);
+  document.addEventListener('pointercancel',()=>{clearTimeout(phantomTimer);phantomPress=null;suppressPhantomClick=true;},true);
+  document.addEventListener('click',e=>{
+    const b=phantomButton(e.target);if(!b)return;
+    if(suppressPhantomClick){e.preventDefault();e.stopImmediatePropagation();suppressPhantomClick=false;return;}
+    const i=b.id==='phantom1'?0:b.id==='phantom2'?1:Number(b.dataset.channelIndex);
+    if(Number.isInteger(i)&&i>=0&&i<=1)setTimeout(()=>sendCC(CC.PHANTOM,channels[i]?.phantom?127:0,i+1),0);
+  },true);
+
+  // Gain/pan knobs are pointer-driven rather than range inputs.
+  document.addEventListener('pointerup',e=>{
+    const knob=e.target.closest?.('.knob');if(!knob)return;
+    const gain=knob.id.match(/^gainKnob(\d+)$/);
+    if(gain){const i=+gain[1];sendGain(i,channels[i]?.gain);sendInputFader(i,channels[i]?.levels[currentLayer]??0);return;}
+    if(knob.id==='masterKnob'&&currentLayer==='main')sendCC(CC.BALANCE,raw(masters.main.balance+50),BUS.main);
+  });
+
+  // The current EQ/FX labels include demo-only controls; never fabricate hardware data.
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('#masterEqBtn')||e.target.closest?.('#eqReset'))setStatus('EQ gráfico de salida no está mapeado a MIDI en el motor original.');
+  },true);
+
+  buildUI();
+  document.addEventListener('DOMContentLoaded',buildUI);
+  setStatus('USB MIDI sin conectar');
+})();
