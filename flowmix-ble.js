@@ -45,7 +45,8 @@ function encode(key,v,values={}){
  if(ch===16&&cc===1)return [frame(0x08,12,on),frame(0x08,13,on)];
  return [];
 }
-function remember(pairs){for(const [k,v] of pairs)lastValues[k]=v;}\nfunction decode(d){
+function remember(pairs){for(const [k,v] of pairs)lastValues[k]=v;}
+function decode(d){
  if(d.length<4)return [];const type=d[0],id=d[2],ch=id<=6?id+1:0,bus=ID_BUS[id],pairs=[];
  const add=(key,v)=>pairs.push([key,v]);
  switch(type){
