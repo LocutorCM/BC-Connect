@@ -1,4 +1,4 @@
-name: EC Cinematic Render
+name: EC Cinematic Render # rerender after Blender 5 color-profile fix
 
 on:
   push:
