@@ -160,7 +160,7 @@
     }
     if(id==='fx1Param'){sendCC(CC.FX_PARAM,raw(+el.value),FX.fx1);return;}
     if(id==='tempo'){sendCC(CC.FX_PARAM,raw((+el.value-40)/200*100),FX.fx2);return;}
-    if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendSend(i,el.dataset.send,+el.value);return;}
+    if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex),layer=el.dataset.send;if(layer==='main'){const ch=inputChannel(i);if(ch)sendCC(CC.FADER,raw(+el.value),ch);}else sendSend(i,layer,+el.value);return;}
     if(el.dataset.fxsend){const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
     if(el.closest('#eqControls')){
       const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);
