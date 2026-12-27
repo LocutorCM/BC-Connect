@@ -1,4 +1,4 @@
-name: EC Cinematic Render # rerender after Blender 5 color-profile fix
+name: EC Cinematic Render # Blender 5 compositor compatibility
 
 on:
   push:
@@ -37,6 +37,7 @@ jobs:
         run: |
           mkdir -p CINEMATIC/output/frames
           blender --background --python-exit-code 1 --python CINEMATIC/tools/build_film.py
+          test -n "$(find CINEMATIC/output/frames -maxdepth 1 -name 'shot_*.png' -print -quit)" || { echo 'ERROR: Blender terminó sin generar fotogramas PNG.'; exit 1; }
 
       - name: Assemble MP4
         run: |
