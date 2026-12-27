@@ -181,7 +181,9 @@ func reload_weapon() -> void:
 	reloading = false
 
 func take_damage(amount: int) -> void:
-	health = max(0, health - amount)
+	if health <= 0:
+		return
+	health = maxi(0, health - amount)
 	health_changed.emit(health)
 	if health == 0:
 		died.emit()
