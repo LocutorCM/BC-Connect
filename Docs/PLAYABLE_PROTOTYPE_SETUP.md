@@ -28,7 +28,7 @@ Asset Processor must finish importing these files in the O3DE Editor. Inspect FB
 1. Register/open the project in an O3DE Editor that has the project Gems enabled, including PhysX5, EMotionFX, LyShine, VirtualGamepad and EditorPythonBindings.
 2. Wait until Assets/Art FBX/PNG files have been processed by Asset Processor.
 3. In the Editor Python Console, run: exec(open(r'<project path>/Tools/O3DE/Build_EC_ACTION_Level.py').read()).
-4. The bootstrap creates the EC_ACTION_Coastal_Ruins level, environment entity, player/camera/health/weapon, twelve preplaced enemy entities, wave director, session and HUD canvas asset reference. It logs any asset/property path the installed O3DE version does not accept.
+4. The bootstrap creates the EC_ACTION_Coastal_Ruins level, environment entity, primitive ground/building/container/barrier colliders, player/camera/health/weapon, twelve preplaced enemy entities, wave director, session and HUD canvas asset reference. It logs any asset/property path the installed O3DE version does not accept.
 5. Review the Editor console output. Fix any unresolved asset IDs/property paths shown there, save the level and reopen it.
 6. Press Ctrl+G to test in Editor. The enemy pool is preplaced and hidden until each wave activates a subset; wave size increases up to the available pool.
 

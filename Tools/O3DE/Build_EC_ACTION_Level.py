@@ -18,7 +18,6 @@ from azlmbr.entity import EntityId
 
 PROJECT_ASSETS = {
     "environment": "Assets/Art/EC_ACTION_Coastal_Ruins_Environment.azmodel",
-    "environment_physx": "Assets/Art/EC_ACTION_Coastal_Ruins_Environment.pxmesh",
     "enemy_actor": "Assets/Art/EC_ACTION_Enemy_Soldier.actor",
     "rifle": "Assets/Art/EC_ACTION_Rifle.azmodel",
     "input_bindings": "Assets/Input/EC_ACTION.inputbindings",
@@ -182,13 +181,32 @@ def main():
     environment = create_entity("EC_ACTION_Coastal_Ruins_Environment")
     mesh = add_component(environment, "Mesh", required=True)
     set_asset_property(mesh, PROJECT_ASSETS["environment"], ["mesh", "asset"])
-    add_component(environment, "PhysX Static Rigid Body", required=False)
-    collider = add_component(environment, "PhysX Mesh Collider", required=False)
-    if collider:
-        set_asset_property(collider, PROJECT_ASSETS["environment_physx"], ["mesh", "asset"])
-    else:
-        add_component(environment, "Box Shape", required=False)
-        add_component(environment, "PhysX Shape Collider", required=False)
+    # Primitive collision proxies avoid dependence on a PhysX mesh product
+    # generated from FBX Scene Settings.
+    def add_box_collider(name, position, dimensions):
+        collider_entity = create_entity(name, position)
+        box_shape = add_component(collider_entity, "Box Shape", required=True)
+        set_property(box_shape, ["dimensions"], math.Vector3(
+            float(dimensions[0]), float(dimensions[1]), float(dimensions[2])))
+        add_component(collider_entity, "PhysX Static Rigid Body", required=True)
+        add_component(collider_entity, "PhysX Shape Collider", required=True)
+        return collider_entity
+
+    add_box_collider("EC_ACTION_Ground_Collider", (0.0, 0.0, -0.48), (120.0, 120.0, 0.9))
+    building_specs = [
+        (-25,-24,15,18,12), (-42,5,12,17,17), (-24,32,18,16,10),
+        (27,-29,19,18,15), (43,2,13,20,20), (28,35,18,17,13),
+        (-50,-42,12,13,8), (52,43,12,14,9)
+    ]
+    for index, (x, y, width, depth, height) in enumerate(building_specs):
+        add_box_collider("EC_ACTION_Building_Collider_{:02d}".format(index + 1),
+            (x, y, height * 0.5), (width, depth, height))
+    for index, (x, y) in enumerate([(-13,-32),(14,25),(-18,18),(19,-12)]):
+        add_box_collider("EC_ACTION_Container_Collider_{:02d}".format(index + 1),
+            (x, y, 1.3), (2.6, 10.5, 2.6))
+    for index, (x, y) in enumerate([(-7,-6),(7,7),(-6,30),(6,-28)]):
+        add_box_collider("EC_ACTION_Barrier_Collider_{:02d}".format(index + 1),
+            (x, y, 0.55), (1.0, 5.0, 1.1))
 
     # Player root, camera, health receiver and weapon.
     player = create_entity("EC_ACTION_Player", (0.0, -42.0, 1.0))
@@ -213,7 +231,9 @@ def main():
     wave_entity = create_entity("EC_ACTION_Wave_Director")
     wave_script = add_lua(wave_entity, PROJECT_ASSETS["wave_script"])
     enemies = add_enemy_pool(wave_entity, health_entity, PROJECT_ASSETS["enemy_actor"])
-    append_entity_array(wave_script, "EnemyEntities", enemies)
+    if not append_entity_array(wave_script, "EnemyEntities", enemies):
+        log("Trying direct EnemyEntities array assignment as a fallback")
+        set_property(wave_script, ["EnemyEntities"], enemies)
 
     session = create_entity("EC_ACTION_Game_Session")
     session_script = add_lua(session, PROJECT_ASSETS["session_script"])
