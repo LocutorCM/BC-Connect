@@ -50,7 +50,7 @@ function sendCC(cc,value,ch){
  if(cc===8&&ch>=8&&ch<=12){const a=calibrated('limiter',v);void write(frame(0x14,id,a[3])).catch(e=>log('BLE limiter: '+e.message));return true;}
  return false;
 }
-function sendPC(program,ch){
+function setTempo(bpm){if(!connected)return false;const n=clamp(Math.round(Number(bpm)||120),40,240);void write(frame(0x40,n&255,(n>>8)&255)).catch(e=>log('BLE tempo: '+e.message));return true;}\nfunction setFxMute(on){if(!connected)return false;void write(frame(0x08,0x0c,on?1:0)).then(()=>write(frame(0x08,0x0d,on?1:0))).catch(e=>log('BLE FX mute: '+e.message));return true;}\nfunction loadSnapshot(index){if(!connected||!Number.isInteger(index)||index<0||index>15)return false;void write(frame(0x20,index)).catch(e=>log('BLE snapshot: '+e.message));return true;}\nfunction sendPC(program,ch){
  if(!connected||!Number.isInteger(program)||program<1||program>16)return false;
  if(ch===14||ch===15){void write(frame(0x31,ch===14?0x0c:0x0d,program-1)).catch(e=>log('BLE preset: '+e.message));return true;}
  if(ch===16){void write(frame(0x20,program-1)).catch(e=>log('BLE snapshot: '+e.message));return true;}
@@ -105,7 +105,7 @@ async function connect(any=false){
  }catch(e){connected=false;log('BLE: '+e.name+' · '+e.message);window.setBtUI?.(false);status('No se pudo conectar: '+e.message);}
 }
 function disconnect(){if(device?.gatt?.connected)device.gatt.disconnect();connected=false;server=null;char=null;window.setBtUI?.(false,'FLOW 8','Desconectado');}
-window.Flow8BLE={connect,disconnect,sendCC,sendPC,get connected(){return connected;}};
+window.Flow8BLE={connect,disconnect,sendCC,sendPC,setTempo,setFxMute,loadSnapshot,get connected(){return connected;}};
 window.connectBluetooth=connect;
 window.disconnectBluetooth=disconnect;
 })();
