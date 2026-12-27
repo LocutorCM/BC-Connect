@@ -1,1 +1,6 @@
-EC ACTION es un proyecto Godot 4 separado de BC Connect. Incluye un prototipo FPS de supervivencia offline con movimiento de teclado para pruebas en PC, cámara en primera persona, disparo hitscan, recarga, enemigos básicos, oleadas, salud, puntuación y botones táctiles iniciales para disparar y recargar. Los gráficos son geometría temporal, no arte realista final. No hay APK compilado ni build validado todavía. El multijugador LAN/Internet está pendiente: esta primera entrega NO incluye sincronización de jugadores, enemigos, disparos o oleadas. Para abrir: Godot 4.3+, importar project.godot y ejecutar Main.tscn. Para Android configura las plantillas de exportación, Android SDK y JDK en Godot.
+# EC ACTION — Android FPS Survival
+Proyecto Godot 4 independiente. Esta carpeta queda como contenido principal del repositorio.
+
+Incluye base de FPS, movimiento, disparo, recarga, enemigos, oleadas, puntuación, salud, joystick virtual, cámara táctil por arrastre y botones táctiles para disparar/recargar/saltar. Escenario 3D con cielo procedural, niebla, luces y coberturas.
+
+El arte sigue siendo provisional (primitivas 3D); todavía no equivale a gráficos realistas AAA. El multijugador LAN/Internet aún no está sincronizado ni listo. No se ha generado ni verificado APK Android. Se requiere Godot 4.3+, Android SDK/JDK y pruebas físicas.
