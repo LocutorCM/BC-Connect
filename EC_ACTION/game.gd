@@ -32,6 +32,32 @@ func _ready() -> void:
 	_ui()
 	_menu()
 
+func _surface_texture(seed_value: int, base: Color, contrast: float) -> Texture2D:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.055
+	noise.fractal_octaves = 3
+	for y in range(128):
+		for x in range(128):
+			var n := noise.get_noise_2d(float(x), float(y))
+			var grain := sin(float(x) * 1.73 + float(y) * 0.41) * 0.025
+			var value := clampf(1.0 + n * contrast + grain, 0.55, 1.35)
+			var pixel := Color(
+				clampf(base.r * value, 0.0, 1.0),
+				clampf(base.g * value, 0.0, 1.0),
+				clampf(base.b * value, 0.0, 1.0),
+				1.0
+			)
+			img.set_pixel(x, y, pixel)
+	return ImageTexture.create_from_image(img)
+
+func _textured_material(key: String, color: Color, seed_value: int, contrast: float, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
+	var m := _material(key, color, roughness, metallic)
+	m.albedo_texture = _surface_texture(seed_value, color, contrast)
+	m.uv1_scale = Vector3(2.5, 2.5, 1.0)
+	return m
+
 func _material(key: String, color: Color, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
 	if materials.has(key):
 		return materials[key]
@@ -97,7 +123,7 @@ func _world() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(100, 100)
 	ground_mesh.mesh = plane
-	ground_mesh.material_override = _material("asphalt", Color(0.105, 0.115, 0.12), 1.0)
+	ground_mesh.material_override = _textured_material("asphalt", Color(0.105, 0.115, 0.12), 31, 0.38, 1.0)
 	ground.add_child(ground_mesh)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
@@ -111,12 +137,15 @@ func _world() -> void:
 	_build_street_props()
 	_build_rubble()
 	_build_lighting()
+	_build_distant_skyline()
 
 func _build_city_block() -> void:
-	var concrete := _material("concrete", Color(0.25, 0.265, 0.26))
-	var dark_concrete := _material("dark_concrete", Color(0.105, 0.12, 0.125))
+	var concrete := _textured_material("concrete", Color(0.25, 0.265, 0.26), 72, 0.30)
+	var dark_concrete := _textured_material("dark_concrete", Color(0.105, 0.12, 0.125), 73, 0.42)
 	var glass := _material("glass", Color(0.055, 0.12, 0.16), 0.22, 0.55)
 	var window_lit := _material("window_lit", Color(0.62, 0.38, 0.20), 0.3, 0.15)
+	var trim := _textured_material("building_trim", Color(0.16, 0.17, 0.16), 74, 0.24)
+	var damaged := _textured_material("damaged_plaster", Color(0.34, 0.31, 0.26), 75, 0.52)
 	var building_data := [
 		[Vector3(-25, 7, -25), Vector3(18, 14, 13)],
 		[Vector3(25, 9, -28), Vector3(17, 18, 15)],
@@ -139,6 +168,8 @@ func _build_city_block() -> void:
 				var window_material: Material = window_lit if (col + floor_index) % 5 == 0 else glass
 				_mesh_box(self, Vector3(wx, wy, front_z), Vector3(1.55, 1.45, 0.08), window_material)
 		_mesh_box(self, center + Vector3(0, size.y * 0.5 + 0.15, 0), Vector3(size.x * 1.04, 0.3, size.z * 1.04), dark_concrete)
+		_mesh_box(self, center + Vector3(0, -size.y * 0.5 + 0.22, -size.z * 0.5 - 0.06), Vector3(size.x * 0.96, 0.24, 0.12), trim)
+		_mesh_box(self, center + Vector3(-size.x * 0.32, size.y * 0.12, -size.z * 0.5 - 0.07), Vector3(size.x * 0.22, size.y * 0.18, 0.10), damaged)
 	# Ruined facade and exposed concrete at street level.
 	_mesh_box(self, Vector3(-19, 2.1, -17.8), Vector3(7, 4.2, 0.7), dark_concrete)
 	_mesh_box(self, Vector3(18, 1.4, -20.1), Vector3(5, 2.8, 0.6), dark_concrete)
@@ -146,7 +177,7 @@ func _build_city_block() -> void:
 
 func _build_street_props() -> void:
 	var yellow := _material("roadpaint", Color(0.72, 0.48, 0.12), 0.95)
-	var steel := _material("steel", Color(0.12, 0.16, 0.18), 0.42, 0.72)
+	var steel := _textured_material("steel", Color(0.12, 0.16, 0.18), 81, 0.22, 0.42, 0.72)
 	var barrier := _material("barrier", Color(0.31, 0.22, 0.15))
 	var road_light := _material("roadlight", Color(0.22, 0.72, 0.92), 0.28, 0.3)
 	for x in [-1.5, 1.5]:
@@ -164,8 +195,8 @@ func _build_street_props() -> void:
 		_mesh_box(self, p + Vector3(0, 1.62, 0), Vector3(1.55, 0.08, 1.55), road_light)
 
 func _build_rubble() -> void:
-	var rubble_material := _material("rubble", Color(0.22, 0.22, 0.20))
-	var brick_material := _material("brick", Color(0.28, 0.16, 0.12))
+	var rubble_material := _textured_material("rubble", Color(0.22, 0.22, 0.20), 92, 0.48)
+	var brick_material := _textured_material("brick", Color(0.28, 0.16, 0.12), 93, 0.35)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 74291
 	for i in range(68):
@@ -177,6 +208,19 @@ func _build_rubble() -> void:
 	for p in [Vector3(-5, 0.55, -17), Vector3(6, 0.45, 18), Vector3(-17, 0.5, 3)]:
 		var wreck := _mesh_box(self, p, Vector3(3.6, 1.0, 1.8), _material("wreck", Color(0.075, 0.09, 0.095), 0.55, 0.65))
 		wreck.rotation_degrees.y = 24
+
+func _build_distant_skyline() -> void:
+	var silhouette := _material("distant_silhouette", Color(0.075, 0.09, 0.105))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 408
+	for side in [-1.0, 1.0]:
+		for i in range(8):
+			var height := rng.randf_range(12.0, 25.0)
+			var width := rng.randf_range(7.0, 13.0)
+			var depth := rng.randf_range(7.0, 12.0)
+			var x := side * rng.randf_range(35.0, 57.0)
+			var z := -36.0 - float(i) * 8.0
+			_mesh_box(self, Vector3(x, height * 0.5, z), Vector3(width, height, depth), silhouette)
 
 func _build_lighting() -> void:
 	for p in [Vector3(-12, 4, -12), Vector3(12, 4, 13), Vector3(-24, 5, 10)]:
