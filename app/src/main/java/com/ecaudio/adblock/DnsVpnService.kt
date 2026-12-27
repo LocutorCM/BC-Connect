@@ -11,6 +11,11 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -99,9 +104,9 @@ class DnsVpnService : VpnService() {
   val response=forward(dns)
   if(response==null) {
    consecutiveDnsFailures++
-   // Do not trap the phone behind a broken DNS tunnel. Closing the VPN restores
-   // Android's normal resolver and lets apps retry without the filter.
-   if(consecutiveDnsFailures>=1) failOpen()
+   // A single timeout is common on captive portals or restrictive Wi-Fi.
+   // Keep trying; only restore Android's normal DNS after repeated failures.
+   if(consecutiveDnsFailures>=3) failOpen()
    return null
   }
   consecutiveDnsFailures=0
@@ -118,27 +123,66 @@ class DnsVpnService : VpnService() {
  }
  private fun dnsServers():List<String> {
   val found=LinkedHashSet<String>()
+  // Prefer DNS servers belonging to the physical Wi-Fi/mobile network, never
+  // the virtual DNS address advertised by this VPN itself.
   try {
    val cm=getSystemService(ConnectivityManager::class.java)
-   val network=cm.activeNetwork
-   val lp=if(network!=null)cm.getLinkProperties(network) else null
-   lp?.dnsServers?.forEach { if(it is java.net.Inet4Address) found.add(it.hostAddress ?: "") }
+   cm.allNetworks.forEach { network ->
+    val caps=cm.getNetworkCapabilities(network)
+    if(caps!=null && !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) &&
+       caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+     cm.getLinkProperties(network)?.dnsServers?.forEach {
+      if(it is java.net.Inet4Address) it.hostAddress?.let { ip -> found.add(ip) }
+     }
+    }
+   }
   } catch(_:Exception) {}
-  found.addAll(listOf("1.1.1.1","8.8.8.8","9.9.9.9"))
-  return found.filter{it.isNotBlank()}
+  // Plain-DNS fallback is intentionally secondary to encrypted AdGuard DNS.
+  found.addAll(listOf("94.140.14.14","94.140.15.15","1.1.1.1","8.8.8.8"))
+  return found.filter{it.isNotBlank() && it!="10.111.0.2"}
  }
  private fun forward(query:ByteArray):ByteArray? {
-  for(server in dnsServers()) {
-   var s:DatagramSocket?=null
+  // AdGuard's current default encrypted resolver. Connect to its published
+  // IPv4 anycast addresses directly to avoid a DNS bootstrap loop.
+  for(ip in listOf("94.140.14.14","94.140.15.15")) {
+   var raw:java.net.Socket?=null
+   var tls:SSLSocket?=null
    try {
-    s=DatagramSocket()
-    if(!protect(s))continue
-    s.soTimeout=2200
+    raw=java.net.Socket()
+    if(!protect(raw)) continue
+    raw.connect(InetSocketAddress(ip,853),2500)
+    raw.soTimeout=2500
+    tls=SSLSocketFactory.getDefault().createSocket(raw,"dns.adguard-dns.com",853,true) as SSLSocket
+    tls.sslParameters=tls.sslParameters.apply { endpointIdentificationAlgorithm="HTTPS" }
+    tls.soTimeout=2500
+    tls.startHandshake()
+    val output=DataOutputStream(tls.outputStream)
+    output.writeShort(query.size); output.write(query); output.flush()
+    val input=DataInputStream(tls.inputStream)
+    val length=input.readUnsignedShort()
+    if(length in 12..4096) {
+     val answer=ByteArray(length); input.readFully(answer)
+     return answer
+    }
+   } catch(_:Exception) {
+   } finally {
+    try{tls?.close()}catch(_:Exception){}
+    try{raw?.close()}catch(_:Exception){}
+   }
+  }
+  // Compatibility path for Wi-Fi networks that block TCP/853 (DNS-over-TLS).
+  for(server in dnsServers()) {
+   var socket:DatagramSocket?=null
+   try {
+    socket=DatagramSocket()
+    if(!protect(socket)) continue
+    socket.soTimeout=1800
     val addr=InetAddress.getByName(server)
-    s.send(DatagramPacket(query,query.size,addr,53))
-    val b=ByteArray(4096);val dp=DatagramPacket(b,b.size);s.receive(dp)
-    if(dp.length>=12) return dp.data.copyOf(dp.length)
-   } catch(_:Exception) {} finally {s?.close()}
+    socket.send(DatagramPacket(query,query.size,addr,53))
+    val b=ByteArray(4096);val packet=DatagramPacket(b,b.size);socket.receive(packet)
+    if(packet.length>=12) return packet.data.copyOf(packet.length)
+   } catch(_:Exception) {
+   } finally { try{socket?.close()}catch(_:Exception){} }
   }
   return null
  }

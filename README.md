@@ -4,8 +4,9 @@ Aplicación Android ligera para filtrar dominios publicitarios mediante una VPN 
 ## Mejoras
 - Lista de dominios basada en StevenBlack/hosts, descargada durante la compilación e incluida en el APK.
 - Lista local de respaldo si la descarga falla.
-- Usa primero los DNS IPv4 de la red activa y después resolutores públicos.
-- Si ningún DNS responde, cierra automáticamente la VPN local y restaura la resolución DNS normal de Android (modo fail-open).
+- Prioriza AdGuard DNS cifrado mediante DNS-over-TLS (`dns.adguard-dns.com`, puerto 853), usando las direcciones IPv4 oficiales de AdGuard para evitar un bucle de resolución.
+- Si la red Wi-Fi bloquea DNS-over-TLS, intenta los DNS de la red física y después los servidores AdGuard IPv4 por DNS tradicional.
+- Solo desactiva la VPN y restaura el DNS de Android después de tres consultas consecutivas fallidas; un único timeout no apaga la protección.
 - Solo enruta el DNS IPv4 virtual; no redirige todo el tráfico de Internet.
 
 ## Límites
