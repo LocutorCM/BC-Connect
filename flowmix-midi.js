@@ -250,7 +250,7 @@
     const fxList=t.closest?.('#fx1List button, #fx2List button');
     if(fxList){const list=fxList.parentElement,id=list.id==='fx1List'?'fx1':'fx2',index=[...list.children].indexOf(fxList);setTimeout(()=>sendFXPreset(id,index),0);return;}
     if(t.closest?.('#fx1List,#fx2List')===null&&t.textContent?.trim()==='TAP TEMPO'){
-      if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
+      if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
