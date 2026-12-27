@@ -118,7 +118,7 @@ async function connect(){
   window.toast?.('FLOW 8 conectada por Bluetooth LE');
  }catch(e){connected=false;log('BLE: '+e.name+' · '+e.message);window.setBtUI?.(false,'FLOW 8','Error de conexión');status('No se pudo conectar: '+e.message);}
 }
-function disconnect(){if(device?.gatt?.connected)device.gatt.disconnect();connected=false;char=null;server=null;queue=Promise.resolve();window.setBtUI?.(false,'FLOW 8','Desconectado');}
+function disconnect(){if(window.AndroidFlow8){window.AndroidFlow8.disconnect();connected=false;char=null;server=null;queue=Promise.resolve();window.setBtUI?.(false,'FLOW 8','Desconectado');return;}if(device?.gatt?.connected)device.gatt.disconnect();connected=false;char=null;server=null;queue=Promise.resolve();window.setBtUI?.(false,'FLOW 8','Desconectado');}
 function sendKey(key,value,values){lastValues[key]=value;const msgs=encode(key,value,values||lastValues);if(!msgs.length)return false;msgs.reduce((p,m)=>p.then(()=>write(m)),Promise.resolve()).catch(()=>{});return true;}
 function sendCC(cc,value,ch,values){return sendKey(ch+':'+cc,value,values||lastValues);}
 function sendPC(program,ch){return sendKey(ch+':pc',program,{});}
