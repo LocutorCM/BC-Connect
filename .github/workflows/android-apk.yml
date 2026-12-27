@@ -26,7 +26,7 @@ jobs:
             test -s app/src/main/assets/hosts.txt
             echo "Downloaded bundled hosts list: $(grep -Ec '^(0\\.0\\.0\\.0|127\\.0\\.0\\.1|::) ' app/src/main/assets/hosts.txt) entries"
           else
-            printf '0.0.0.0 doubleclick.net\\n0.0.0.0 googlesyndication.com\\n0.0.0.0 googleadservices.com\\n0.0.0.0 applovin.com\\n0.0.0.0 unityads.unity3d.com\\n' > app/src/main/assets/hosts.txt
+            printf '0.0.0.0 doubleclick.net\n0.0.0.0 googlesyndication.com\n0.0.0.0 googleadservices.com\n0.0.0.0 applovin.com\n0.0.0.0 unityads.unity3d.com\n' > app/src/main/assets/hosts.txt
             echo "Warning: using built-in fallback blocklist"
           fi
       - name: Build debug APK

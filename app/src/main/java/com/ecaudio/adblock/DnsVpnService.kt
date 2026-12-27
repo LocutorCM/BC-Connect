@@ -90,7 +90,7 @@ class DnsVpnService : VpnService() {
   val dns=p.copyOfRange(ihl+8,ihl+8+len)
   prefs.edit().putLong(KEY_TOTAL,prefs.getLong(KEY_TOTAL,0)+1).apply()
   val domain=readName(dns)?.lowercase(Locale.ROOT)?:return packetReply(p,errorDns(dns,1))
-  val blocked=blockedDomains.any{domain==it||domain.endsWith("."+it)}
+  val blocked=isBlockedDomain(domain)
   if(blocked) {
    prefs.edit().putLong(KEY_BLOCKED,prefs.getLong(KEY_BLOCKED,0)+1).apply()
    consecutiveDnsFailures=0
@@ -106,6 +106,15 @@ class DnsVpnService : VpnService() {
   }
   consecutiveDnsFailures=0
   return packetReply(p,response)
+ }
+ private fun isBlockedDomain(domain:String):Boolean {
+  var candidate=domain
+  while(true) {
+   if(blockedDomains.contains(candidate))return true
+   val dot=candidate.indexOf('.')
+   if(dot<0)return false
+   candidate=candidate.substring(dot+1)
+  }
  }
  private fun dnsServers():List<String> {
   val found=LinkedHashSet<String>()
