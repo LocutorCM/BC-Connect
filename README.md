@@ -1,19 +1,38 @@
 # EC FLOW 8 Web Control
 
-This branch is a working copy of the open-source [Flow 8 Web MIDI Control](https://github.com/SpotlightKid/flow8-web-midi-control) project, imported under its MIT license. The upstream `index.html`, `ui.css`, and `flow8.js` are preserved as the initial functional baseline.
+This branch is the web-control workstream for the Behringer FLOW 8. It contains the upstream [SpotlightKid/flow8-web-midi-control](https://github.com/SpotlightKid/flow8-web-midi-control) USB-MIDI implementation, retained under its MIT license, plus destination checks around outgoing MIDI messages.
 
-## Current status
+## Current implementation
 
-- USB MIDI output through the browser Web MIDI API is inherited from upstream.
-- The imported interface has not yet been restyled to the user's custom HTML.
-- The custom HTML source must be supplied again in this conversation so its exact layout and styling can be reproduced without guessing.
-- MIDI is output-only in the upstream project: it does not provide complete mixer-to-browser feedback or full hardware-state restoration. Controls unsupported by the documented FLOW 8 MIDI implementation cannot be advertised as working.
-- Bluetooth/BLE control is not implemented by this import; do not assume the proprietary FLOW Mix protocol is available.
+- Browser Web MIDI access and USB MIDI output are inherited from the upstream project.
+- Outgoing Control Change and Program Change messages are now checked against the project's input, bus, FX-engine and snapshot channel map before transmission.
+- The Panic command is restricted to mixer input channels 1–7; it no longer broadcasts mute/solo/reset messages across all 16 MIDI channels.
+- Unsupported control/channel combinations are blocked and shown in the status line.
+- Local scene storage remains browser-local. It is not a readback or a hardware backup.
+
+## Hardware and protocol limitations
+
+- The FLOW 8 does not provide MIDI feedback in this implementation. Moving a physical mixer control will not automatically update the browser UI.
+- The hardware does not support MIDI value pickup, so changing a control in the browser can cause a value jump.
+- Some mixer settings are not available through MIDI and require the FLOW Mix app or the hardware itself.
+- Bluetooth/BLE control is not implemented. Do not treat Web Bluetooth discovery as proof of FLOW Mix protocol support.
+- Full hardware-state dump/readback and complete restoration are not implemented.
+- Metering, EZ-GAIN, routing, and other features must not be presented as hardware-connected unless they are backed by a verified protocol and tested with a physical FLOW 8.
+
+See [docs/midi-routing.md](docs/midi-routing.md) for the current outgoing message map and [docs/compatibility.md](docs/compatibility.md) for the status of feature claims.
+
+## User interface integration
+
+The custom five-view interface (Mixer, Stage, Effects, Snapshots and Menu) must be integrated from the exact HTML/CSS/JS source supplied by the user. Do not reconstruct its styling from screenshots or descriptions. The current imported upstream interface remains in place until that source is available to the implementation session.
 
 ## Run locally
 
-Serve this directory from localhost or HTTPS and open it in a browser with Web MIDI support. Connect the FLOW 8 over USB and choose its MIDI output.
+Serve this directory from localhost or HTTPS and open it in a browser that supports Web MIDI. Connect the FLOW 8 over USB and choose its MIDI output. Browser Web MIDI support and device permissions are required.
+
+## Other project branches
+
+This work is isolated to `flow8-web`. The Android implementation in `flow8-android` is not modified by this work.
 
 ## Attribution
 
-Original project: Christopher Arndt, `SpotlightKid/flow8-web-midi-control` (MIT). See `LICENSE.md`.
+Original project: Christopher Arndt, `SpotlightKid/flow8-web-midi-control` (MIT). See [LICENSE.md](LICENSE.md).
