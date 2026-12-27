@@ -68,6 +68,44 @@
   const sendSend=(i,id,value)=>{const ch=inputChannel(i),cc=CC.SEND[id];if(ch&&cc)sendCC(cc,raw(value),ch);};
   const sendLimiter=()=>{setStatus('Limitador mostrado como ON/OFF, pero CC 8 es un parámetro continuo. No se envió para evitar alterar el umbral.');};
   const sendFXPreset=(id,index)=>{if(FX[id])sendPC(index+1,FX[id]);};
+  // A local snapshot is not a hardware scene, but its supported mixer values can be
+  // applied individually through the documented CC/PC map. Never recall phantom,
+  // low-cut, limiter, routing, or undocumented parameters automatically.
+  function syncChannelToHardware(i){
+    const ch=channels?.[i];if(!ch||!output)return;
+    const midiCh=i+1;
+    if(ch.levels){
+      sendCC(CC.FADER,raw(ch.levels.main),midiCh);
+      sendSend(i,'mon1',ch.levels.mon1);
+      sendSend(i,'mon2',ch.levels.mon2);
+      sendSend(i,'fx1',ch.levels.fx1);
+      sendSend(i,'fx2',ch.levels.fx2);
+    }
+    sendInputBool(i,'mute',!!ch.mute);
+    sendInputBool(i,'solo',!!ch.solo);
+    sendPan(i,ch.pan);
+    if(i<=5){
+      sendGain(i,ch.gain);
+      sendComp(i,ch.comp);
+      (ch.eq||[]).slice(0,4).forEach((v,band)=>sendEQ(i,band,v));
+    }
+  }
+  function syncMastersToHardware(){
+    if(!output)return;
+    ['main','mon1','mon2','fx1','fx2'].forEach(id=>{
+      const m=masters?.[id];if(m)sendMasterFader(id,m.level);
+    });
+    if(masters?.main)sendCC(CC.BALANCE,raw(Number(masters.main.balance)+50,100),BUS.main);
+  }
+  function syncSupportedStateToHardware(){
+    if(!output)return;
+    channels?.forEach((_,i)=>syncChannelToHardware(i));
+    syncMastersToHardware();
+    if(Number.isInteger(fx1Preset))sendFXPreset('fx1',fx1Preset);
+    if(Number.isInteger(fx2Preset))sendFXPreset('fx2',fx2Preset);
+    setStatus('Valores MIDI compatibles enviados. Los parámetros no mapeados siguen siendo locales.');
+  }
+
   const channelIndexFrom=(el)=>{
     const strip=el?.closest?.('.strip:not(.master)');
     return strip&&strip.dataset.channelIndex!==undefined?Number(strip.dataset.channelIndex):null;
@@ -168,7 +206,7 @@
       else setStatus('Balance MIDI solo disponible para MAIN OUT');return;
     }
     if(id==='fx1Param'){sendCC(CC.FX_PARAM,raw(+el.value),FX.fx1);return;}
-    if(id==='tempo'){sendCC(CC.FX_PARAM,raw((+el.value-40)/200*100),FX.fx2);return;}
+    if(id==='tempo'){setStatus('Tempo ajusta la preescucha local. Para cambiar el tempo del hardware usa TAP TEMPO; no se envió un CC sin escala documentada.');return;}
     if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex),layer=el.dataset.send;if(layer==='main'){const ch=inputChannel(i);if(ch)sendCC(CC.FADER,raw(+el.value),ch);}else sendSend(i,layer,+el.value);return;}
     if(el.dataset.fxsend){const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
     if(el.closest('#eqControls')){
@@ -208,7 +246,7 @@
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
-    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0)setStatus('Snapshot local cargado. No se envió Program Change: las escenas locales no equivalen a memorias del hardware.');return;}
+    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0){setTimeout(syncSupportedStateToHardware,80);setStatus('Snapshot local cargado; aplicando solo controles MIDI compatibles. No es una escena interna de FLOW 8.');}return;}
     const masterMute=t.id==='masterMute'||t.id==='mMute';
     if(masterMute)setStatus('Mute de bus no tiene un mensaje MIDI documentado en este mapa.');
   },true);
@@ -265,6 +303,12 @@
   document.addEventListener('click',e=>{
     if(e.target.closest?.('#masterEqBtn')||e.target.closest?.('#eqReset'))setStatus('EQ gráfico de salida no está mapeado a MIDI en el motor original.');
   },true);
+
+  // Assisted Setup changes local channel state; transmit only its documented subset.
+  if(typeof window.wizardApply==='function'){
+    const originalWizardApply=window.wizardApply;
+    window.wizardApply=function(){originalWizardApply();setTimeout(syncSupportedStateToHardware,80);};
+  }
 
   buildUI();
   document.addEventListener('DOMContentLoaded',buildUI);
