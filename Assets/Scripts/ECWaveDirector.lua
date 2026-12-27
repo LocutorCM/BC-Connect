@@ -16,6 +16,10 @@ function ECWaveDirector:OnActivate()
     self.remaining = 0
     self.intermission = self.Properties.StartDelaySeconds
     self.active = false
+    local defeatedListener = { OnEventBegin = function(value) self:OnEnemyDefeated(value) end }
+    self.defeatedHandler = GameplayNotificationBus.Connect(defeatedListener,
+        GameplayNotificationId(self.entityId, "EC_ACTION_ENEMY_DEFEATED"))
+    self.defeatedListener = defeatedListener
     self.tickHandler = TickBus.Connect(self)
 end
 
@@ -52,6 +56,7 @@ end
 
 function ECWaveDirector:OnDeactivate()
     if self.tickHandler then self.tickHandler:Disconnect() self.tickHandler = nil end
+    if self.defeatedHandler then self.defeatedHandler:Disconnect() self.defeatedHandler = nil end
 end
 
 return ECWaveDirector

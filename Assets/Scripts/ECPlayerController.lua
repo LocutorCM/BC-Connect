@@ -35,7 +35,7 @@ function ECPlayerController:OnActivate()
     connectAxis(self, "LookUp", "lookY", 1.0)
     connectAxis(self, "LookDown", "lookY", -1.0)
     local function listen(name, callback)
-        local listener = { OnEventBegin = function(_, value) callback(value) end }
+        local listener = { OnEventBegin = function(value) callback(value) end }
         table.insert(self.gameplayHandlers,
             GameplayNotificationBus.Connect(listener, GameplayNotificationId(self.entityId, name)))
     end
@@ -51,6 +51,8 @@ function ECPlayerController:OnActivate()
     listen("Jump", function(value)
         if value == true or value == 1 then self.verticalSpeed = self.Properties.JumpSpeed end
     end)
+    local jumpCallbacks = { OnPressed = function() self.verticalSpeed = self.Properties.JumpSpeed end }
+    self.jumpHandler = InputEventNotificationBus.Connect(jumpCallbacks, InputEventNotificationId("Jump"))
     self.tickHandler = TickBus.Connect(self)
 end
 function ECPlayerController:OnTick(deltaTime, timePoint)
@@ -81,6 +83,7 @@ function ECPlayerController:OnTick(deltaTime, timePoint)
 end
 function ECPlayerController:OnDeactivate()
     if self.tickHandler then self.tickHandler:Disconnect() self.tickHandler = nil end
+    if self.jumpHandler then self.jumpHandler:Disconnect() self.jumpHandler = nil end
     for _, handler in ipairs(self.inputHandlers or {}) do handler:Disconnect() end
     for _, handler in ipairs(self.gameplayHandlers or {}) do handler:Disconnect() end
     self.inputHandlers, self.gameplayHandlers = {}, {}

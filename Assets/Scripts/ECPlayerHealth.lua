@@ -8,6 +8,9 @@ local ECPlayerHealth = {
 function ECPlayerHealth:OnActivate()
     self.health = self.Properties.MaxHealth
     self.isDead = false
+    local listener = { OnEventBegin = function(amount) self:ApplyDamage(amount or 0.0) end }
+    self.damageHandler = GameplayNotificationBus.Connect(listener, GameplayNotificationId(self.entityId, "EC_ACTION_PLAYER_DAMAGED"))
+    self.damageListener = listener
 end
 function ECPlayerHealth:ApplyDamage(amount)
     if self.isDead or amount <= 0.0 then return end
@@ -20,5 +23,7 @@ function ECPlayerHealth:ApplyDamage(amount)
             true)
     end
 end
-function ECPlayerHealth:OnDeactivate() end
+function ECPlayerHealth:OnDeactivate()
+    if self.damageHandler then self.damageHandler:Disconnect(); self.damageHandler = nil end
+end
 return ECPlayerHealth
