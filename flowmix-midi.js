@@ -336,6 +336,7 @@
     for(const [key,v0] of pairs){
       if(Date.now()-(bleLocalAt.get(key)||0)<650)continue;
       const [cs,ccs]=key.split(':'),ch=Number(cs),cc=ccs==='pc'?'pc':Number(ccs),v=Number(v0);
+      if(cs==='routing'){const el=document.getElementById(ch===9?'source56':'source78');if(el)el.value=v?'usb':'line';changed=true;continue;}
       if(ch>=1&&ch<=7){const c=channels[ch-1];if(!c)continue;
         if(cc===7){c.levels.main=v/127*100;changed=true;}
         else if([14,15,16,17].includes(cc)){c.levels[({14:'mon1',15:'mon2',16:'fx1',17:'fx2'})[cc]]=v/127*100;changed=true;}
