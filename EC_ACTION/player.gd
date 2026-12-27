@@ -174,7 +174,7 @@ func reload_weapon() -> void:
 		return
 	reloading = true
 	await get_tree().create_timer(1.35).timeout
-	var amount := min(30 - ammo, reserve)
+	var amount: int = mini(30 - ammo, reserve)
 	ammo += amount
 	reserve -= amount
 	ammo_changed.emit(ammo, reserve)
