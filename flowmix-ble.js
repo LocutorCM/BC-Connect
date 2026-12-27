@@ -62,6 +62,7 @@ function decode(d){
  case 20:if(bus)add(bus+':8',fromBle('limiter',d[3],3));break;
  case 17:{const slot=id===12?14:id===13?15:0;if(slot){add(slot+':1',fromBle('fxparam',d[3],3));add(slot+':2',d[4]?127:0);}break;}
  case 49:{const slot=id===12?14:id===13?15:0;if(slot)add(slot+':pc',d[3]+1);break;}
+ case 37:if((id===9||id===10)&&d[3]===1)add('routing:'+id,d[4]);break;
  }
  return pairs;
 }
