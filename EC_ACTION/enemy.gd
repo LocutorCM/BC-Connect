@@ -82,13 +82,15 @@ func _prepare_soldier_visual(node: Node) -> void:
 		var mesh_node := node as MeshInstance3D
 		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mesh_node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		for surface_index in range(mesh_node.get_surface_override_material_count()):
-			var material := mesh_node.get_active_material(surface_index)
-			if material is StandardMaterial3D:
-				var standard := material as StandardMaterial3D
-				standard.roughness = 0.75
-				standard.metallic = 0.08
-				standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if mesh_node.mesh:
+			for surface_index in range(mesh_node.mesh.get_surface_count()):
+				var material := mesh_node.get_active_material(surface_index)
+				if material is StandardMaterial3D:
+					var tuned := (material as StandardMaterial3D).duplicate() as StandardMaterial3D
+					tuned.roughness = 0.75
+					tuned.metallic = 0.08
+					tuned.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					mesh_node.set_surface_override_material(surface_index, tuned)
 	for child in node.get_children():
 		_prepare_soldier_visual(child)
 
