@@ -17,3 +17,8 @@
 *.aab
 *.keystore
 *.jks
+
+# Godot generated files
+Godot/.godot/
+Godot/build/
+Godot/*.app/
