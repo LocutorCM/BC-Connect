@@ -349,7 +349,7 @@
         else if(ch===8&&cc===10){masters.main.balance=clamp(v/127*100-50,-50,50);changed=true;}
         else if(id&&cc===8){masters[id].limiter=v>0;changed=true;}
         else if(id&&cc>=11&&cc<=19){masters[id].eq9[cc-11]=clamp(v/127*30-15,-15,15);changed=true;}
-        else if((ch===14||ch===15)&&cc===1){window['fx'+(ch===14?1:2)+'ParamValue']=v/127*100;changed=true;}
+        else if((ch===14||ch===15)&&cc===1){window['fx'+(ch===14?1:2)+'ParamValue']=v/127*100;const el=document.getElementById(ch===14?'fx1Param':'fx2Param');if(el)el.value=v/127*100;const label=document.getElementById(ch===14?'fx1ParamVal':'fx2ParamVal');if(label)label.textContent=Math.round(v/127*100)+'%';changed=true;}
         else if((ch===14||ch===15)&&cc===2){window['fx'+(ch===14?1:2)+'Param2Value']=v>0;changed=true;}
         else if((ch===14||ch===15)&&cc==='pc'){if(ch===14)fx1Preset=Math.max(0,v-1);else fx2Preset=Math.max(0,v-1);changed=true;}
         else if(ch===16&&cc===1){const b=document.getElementById('fxMuteBtn');if(b)b.classList.toggle('on',v>0);changed=true;}
