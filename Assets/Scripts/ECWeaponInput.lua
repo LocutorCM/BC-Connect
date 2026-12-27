@@ -1,11 +1,12 @@
 -- EC ACTION - weapon input state scaffold.
 -- Attach to the weapon/player entity and map Fire, Aim and Reload input events.
--- Weapon visuals, ballistics, hit detection and animation are separate gameplay tasks.
+-- Ballistics, hit detection, damage, ammunition and animation are separate systems.
 local ECWeaponInput = {}
 
 function ECWeaponInput:OnActivate()
     self.isFiring = false
     self.isAiming = false
+    self.reloadRequested = false
     self.handlers = {}
 
     local fire = {
@@ -18,11 +19,7 @@ function ECWeaponInput:OnActivate()
         OnReleased = function() self.isAiming = false end
     }
     local reload = {
-        OnPressed = function()
-            -- Reload event is exposed here for the weapon system to consume.
-            GameplayNotificationBus.Event.OnEventBegin(
-                self.entityId, GameplayNotificationId(self.entityId, "EC_ACTION_RELOAD"), nil)
-        end
+        OnPressed = function() self.reloadRequested = true end
     }
     table.insert(self.handlers, InputEventNotificationBus.Connect(fire, InputEventNotificationId("Fire")))
     table.insert(self.handlers, InputEventNotificationBus.Connect(aim, InputEventNotificationId("Aim")))

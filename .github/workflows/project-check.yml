@@ -18,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate project metadata and Android settings
+      - name: Validate project metadata, Android settings and gameplay files
         shell: bash
         run: |
           set -euo pipefail
@@ -45,16 +45,26 @@ jobs:
               "README.md",
               "Gem/README.md",
               "Assets/README.md",
+              "Assets/Scripts/ECPlayerController.lua",
+              "Assets/Scripts/ECWeaponInput.lua",
               "Docs/ROADMAP.md",
+              "Docs/PLAYABLE_PROTOTYPE_SETUP.md",
           ]
           for name in required:
               assert (root / name).is_file(), f"Missing required file: {name}"
 
-          print("EC ACTION metadata, Android landscape settings and project files are valid.")
+          print("EC ACTION metadata, Android settings and gameplay source files are present.")
           PY
+
+      - name: Validate Lua syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+          luac5.4 -p Assets/Scripts/ECPlayerController.lua
+          luac5.4 -p Assets/Scripts/ECWeaponInput.lua
 
       - name: Explain build scope
         run: |
-          echo "This workflow validates project structure only."
+          echo "This workflow validates metadata and Lua syntax only."
           echo "It does not compile O3DE or claim to generate an APK."
-          echo "Android export requires a registered O3DE engine and Android SDK/NDK, Gradle, CMake/Ninja and processed assets."
+          echo "Android export requires a registered O3DE engine, processed assets and a complete level."
