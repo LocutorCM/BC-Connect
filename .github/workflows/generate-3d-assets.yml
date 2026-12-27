@@ -1,0 +1,40 @@
+name: EC ACTION generate 3D art assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Tools/Art/**'
+      - '.github/workflows/generate-3d-assets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  generate-art:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate procedural environment, character, rifle and PBR textures
+        run: |
+          set -euxo pipefail
+          blender --background --python Tools/Art/generate_ec_action_assets.py -- --output build/ec-action-art
+          test -s build/ec-action-art/EC_ACTION_Coastal_Ruins_Environment.fbx
+          test -s build/ec-action-art/EC_ACTION_Enemy_Soldier.fbx
+          test -s build/ec-action-art/EC_ACTION_Rifle.fbx
+          test -s build/ec-action-art/EC_ACTION_Art_Source.blend
+          find build/ec-action-art -maxdepth 1 -type f -printf '%f %s bytes\n'
+      - name: Upload generated 3D art source and FBX assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: EC-ACTION-3D-Art-Assets
+          path: build/ec-action-art/
+          if-no-files-found: error
+          retention-days: 30
