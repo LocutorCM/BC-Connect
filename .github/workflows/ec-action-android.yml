@@ -69,6 +69,17 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           test -s /root/.android/debug.keystore
 
+      - name: Download Soldier character model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p EC_ACTION
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://threejs.org/examples/models/gltf/Soldier.glb" \
+            --output EC_ACTION/Soldier.glb
+          test -s EC_ACTION/Soldier.glb
+          ls -lh EC_ACTION/Soldier.glb
+
       - name: Import project and validate GDScript
         shell: bash
         run: |
