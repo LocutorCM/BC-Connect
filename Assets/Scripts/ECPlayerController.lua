@@ -1,24 +1,25 @@
--- EC ACTION - first-person controller (O3DE Lua Script component)
--- Attach to the player root. Add Input component + PhysX Character Controller.
--- Add a Camera child and assign it to CameraEntity.
+-- EC ACTION - O3DE Lua first-person controller.
+-- Required on the same entity: Input component and PhysX Character Controller.
+-- Required child: Camera entity assigned to CameraEntity.
 local ECPlayerController = {
     Properties = {
         CameraEntity = { default = EntityId(), description = "Child camera entity" },
-        MoveSpeed = { default = 4.5, description = "Horizontal movement speed (m/s)" },
-        Gravity = { default = 18.0, description = "Gravity acceleration (m/s^2)" },
-        JumpSpeed = { default = 6.0, description = "Jump impulse (m/s)" },
+        MoveSpeed = { default = 4.5, description = "Horizontal speed in metres per second" },
+        Gravity = { default = 18.0, description = "Downward acceleration" },
+        JumpSpeed = { default = 6.0, description = "Jump velocity" },
         LookSensitivity = { default = 1.8, description = "Look sensitivity" },
-        MaxPitch = { default = 82.0, description = "Maximum camera pitch in degrees" }
+        MaxPitchDegrees = { default = 82.0, description = "Vertical camera clamp" }
     }
 }
 
-local function bindAxis(self, eventName, field, scale)
-    local callbacks = {}
-    callbacks.OnPressed = function(_, value) self[field] = (value or 1.0) * scale end
-    callbacks.OnHeld = function(_, value) self[field] = (value or 0.0) * scale end
-    callbacks.OnReleased = function() self[field] = 0.0 end
-    local handler = InputEventNotificationBus.Connect(callbacks, InputEventNotificationId(eventName))
-    table.insert(self.inputHandlers, handler)
+local function connectAxis(self, eventName, field, sign)
+    local callbacks = {
+        OnPressed = function(_, value) self[field] = (value or 1.0) * sign end,
+        OnHeld = function(_, value) self[field] = (value or 0.0) * sign end,
+        OnReleased = function() self[field] = 0.0 end
+    }
+    table.insert(self.inputHandlers,
+        InputEventNotificationBus.Connect(callbacks, InputEventNotificationId(eventName)))
 end
 
 function ECPlayerController:OnActivate()
@@ -26,18 +27,22 @@ function ECPlayerController:OnActivate()
     self.moveX, self.moveY = 0.0, 0.0
     self.lookX, self.lookY = 0.0, 0.0
     self.verticalSpeed = 0.0
-    self.pitch = 0.0
-    bindAxis(self, "MoveRight", "moveX", 1.0)
-    bindAxis(self, "MoveLeft", "moveX", -1.0)
-    bindAxis(self, "MoveForward", "moveY", 1.0)
-    bindAxis(self, "MoveBackward", "moveY", -1.0)
-    bindAxis(self, "LookRight", "lookX", 1.0)
-    bindAxis(self, "LookLeft", "lookX", -1.0)
-    bindAxis(self, "LookUp", "lookY", 1.0)
-    bindAxis(self, "LookDown", "lookY", -1.0)
+    self.pitchRadians = 0.0
+
+    connectAxis(self, "MoveRight", "moveX", 1.0)
+    connectAxis(self, "MoveLeft", "moveX", -1.0)
+    connectAxis(self, "MoveForward", "moveY", 1.0)
+    connectAxis(self, "MoveBackward", "moveY", -1.0)
+    connectAxis(self, "LookRight", "lookX", 1.0)
+    connectAxis(self, "LookLeft", "lookX", -1.0)
+    connectAxis(self, "LookUp", "lookY", 1.0)
+    connectAxis(self, "LookDown", "lookY", -1.0)
 
     self.jumpCallbacks = {
         OnPressed = function()
+            -- The character controller resolves floor and obstacle collision.
+            -- Grounded-state gating must be wired to the selected O3DE version's
+            -- exposed CharacterController request API in the assembled scene.
             self.verticalSpeed = self.Properties.JumpSpeed
         end
     }
@@ -49,31 +54,29 @@ end
 function ECPlayerController:OnTick(deltaTime, timePoint)
     if deltaTime <= 0.0 then return end
 
-    -- Rotate the player body horizontally and the child camera vertically.
     local yaw = -self.lookX * self.Properties.LookSensitivity * deltaTime
     if math.abs(yaw) > 0.00001 then
         TransformBus.Event.RotateAroundLocalZ(self.entityId, yaw)
     end
 
-    self.pitch = math.max(-self.Properties.MaxPitch,
-        math.min(self.Properties.MaxPitch,
-            self.pitch + self.lookY * self.Properties.LookSensitivity * 55.0 * deltaTime))
-    if self.Properties.CameraEntity:IsValid() then
-        local currentPitch = TransformBus.Event.GetLocalRotation(self.Properties.CameraEntity)
-        -- Camera pitch is applied incrementally to avoid replacing its yaw.
-        local pitchDelta = self.lookY * self.Properties.LookSensitivity * deltaTime
-        if math.abs(pitchDelta) > 0.00001 then
-            TransformBus.Event.RotateAroundLocalX(self.Properties.CameraEntity, pitchDelta)
-        end
+    local maxPitch = Math.DegToRad(self.Properties.MaxPitchDegrees)
+    local requestedPitch = self.pitchRadians
+        + self.lookY * self.Properties.LookSensitivity * deltaTime
+    local clampedPitch = math.max(-maxPitch, math.min(maxPitch, requestedPitch))
+    local pitchDelta = clampedPitch - self.pitchRadians
+    self.pitchRadians = clampedPitch
+    if self.Properties.CameraEntity:IsValid() and math.abs(pitchDelta) > 0.00001 then
+        TransformBus.Event.RotateAroundLocalX(self.Properties.CameraEntity, pitchDelta)
     end
 
-    local transform = TransformBus.Event.GetWorldTM(self.entityId)
-    local forward = transform:GetBasisY()
-    local right = transform:GetBasisX()
+    local worldTM = TransformBus.Event.GetWorldTM(self.entityId)
+    local forward = worldTM:GetBasisY()
+    local right = worldTM:GetBasisX()
     local direction = (forward * self.moveY) + (right * self.moveX)
-    if direction:GetLength() > 1.0 then direction = direction:GetNormalized() end
+    if direction:GetLength() > 1.0 then
+        direction = direction:GetNormalized()
+    end
 
-    -- PhysX Character Controller handles collision; this bus adds velocity for this tick.
     self.verticalSpeed = self.verticalSpeed - self.Properties.Gravity * deltaTime
     local velocity = Vector3(
         direction.x * self.Properties.MoveSpeed,

@@ -1,50 +1,49 @@
-# EC ACTION — first playable prototype setup
+# EC ACTION — O3DE prototype integration
 
-This is the first gameplay implementation layer. The repository is still not a ready-to-install game: an O3DE Editor scene, input-bindings asset, engine registration, processed Android assets and an Android export are still required.
+This repository now contains Lua gameplay modules, but **it is not yet a playable build**. The O3DE Editor scene/prefabs and mobile touch widgets still need to be authored and validated in an installed, registered O3DE engine.
 
-## 1. Engine and project
+## Engine and Android prerequisites
 
-1. Install/register an O3DE release compatible with the project. Open Project Manager and register this repository as an existing project.
-2. Enable the project's listed Gems, including Atom, StartingPointInput and PhysX5. Resolve any Gem name/version mismatch in Project Manager before opening the level.
-3. Open the project in O3DE Editor and create a level named `EC_ACTION_TestArena`.
+1. Install a compatible O3DE engine release and register it with the O3DE Project Manager/CLI.
+2. Register this repository as an existing project and resolve every Gem dependency in Project Manager. The current Gem list is a starting point, not proof that all Gem names exist in every engine release.
+3. Enable Android in the engine's Asset Processor platform configuration and process the project's assets for Android.
+4. Generate/export the Android Gradle project using O3DE's `export-project` workflow. SDK readiness alone does not compile the engine or produce an APK.
 
-## 2. Test arena
+Official Android export prerequisites: https://www.docs.o3de.org/docs/user-guide/platforms/android/
 
-Create a large ground entity (for example a 40 m x 40 m Box Shape) and add a PhysX Static Rigid Body/Collider. Add several static box buildings and cover blocks with PhysX colliders. Use a simple neutral gray material for this first collision test; production PBR art comes later.
+## First-person test level
 
-## 3. Player entity
+Create a level named `EC_ACTION_TestArena` in O3DE Editor:
+- Ground plane: 40 m x 40 m, static PhysX collider.
+- Greybox cover: walls, containers and simple buildings, each with static colliders.
+- Player root at (0, 0, 1): PhysX Character Controller, Input component and Lua Script component.
+- Child camera at eye height (about 1.6 m), Camera component.
+- Assign the child camera to the controller's `CameraEntity` property.
 
-Create an entity named `Player` at (0, 0, 1.0). Add:
-- Transform (already present on every entity)
-- PhysX Character Controller, Capsule, height about 1.8 m, radius about 0.35 m, maximum slope 45 degrees, step height about 0.3 m
-- Input component with an input-bindings asset
-- Lua Script component using `Assets/Scripts/ECPlayerController.lua`
+Attach `Assets/Scripts/ECPlayerController.lua` to the player. Create Input event names exactly:
+`MoveForward`, `MoveBackward`, `MoveLeft`, `MoveRight`, `LookUp`, `LookDown`, `LookLeft`, `LookRight`, `Jump`.
 
-Create a child entity named `PlayerCamera` at local (0, 0, 1.6), add Camera, and assign that entity to the Lua script's `CameraEntity` property. The character controller owns collision; do not move the player root with TransformBus.
+O3DE's documented Lua input flow uses InputEventNotificationBus and the OnPressed/OnHeld/OnReleased callbacks: https://www.docs.o3de.org/docs/user-guide/interactivity/input/using-player-input/
 
-## 4. Input event names
+## Weapon and survival modules
 
-Create these event groups exactly in the input-bindings asset:
-- `MoveForward`, `MoveBackward`, `MoveLeft`, `MoveRight`
-- `LookUp`, `LookDown`, `LookLeft`, `LookRight`
-- `Jump`, `Fire`, `Aim`, `Reload`
+- Attach `ECWeaponController.lua` to the player/weapon entity and add input events `Fire`, `Aim`, `Reload`. It manages magazine, reserve ammo, fire cadence and reload timing. Projectile spawning, raycast hit detection, damage, sound and animations still require level-side implementation.
+- Attach `ECWaveDirector.lua` to a wave-manager entity. It publishes `EC_ACTION_SPAWN_WAVE` with the wave number. A level-side listener must spawn enemy prefabs and call `OnEnemyDefeated` when each enemy dies.
+- Attach `ECEnemyHealth.lua` to enemy prefabs. The enemy damage receiver must call `ApplyDamage(amount)`; death effects and wave notification remain level-side integration.
 
-For desktop smoke tests map WASD to movement, arrow keys or mouse/gamepad axes to look, Space to Jump, left mouse to Fire, right mouse to Aim, and R to Reload. For Android, map the movement events to a left virtual joystick and look events to right-side touch-drag/virtual joystick controls; map Jump/Fire/Aim/Reload to touch buttons. Keep the game in landscape (already set in Android project settings).
+## Input bindings
 
-## 5. Weapon input
+For an initial desktop test, bind WASD to movement, keyboard/mouse axes to look, Space to Jump, left mouse to Fire, right mouse to Aim and R to Reload.
 
-Add `ECWeaponInput.lua` as a second Lua Script component on the player or weapon entity. Map Fire, Aim and Reload. This script only captures input state and emits a reload notification; it does not yet create bullets, damage enemies, play weapon animations or implement ammunition.
+For Android, the level still needs a real touch HUD: left virtual joystick, right drag-to-look region, and Fire/Aim/Reload/Jump buttons. These controls must write the same named input events. Add configuration for button size, opacity, position and look sensitivity before calling the mobile controls complete.
 
-## 6. First test
+## Known work remaining before an installable game
 
-In Editor, enter Game Mode and verify:
-- Player camera is at eye height.
-- WASD movement is constrained by the PhysX capsule.
-- Look axes rotate the body/camera.
-- Jump and gravity are tuned against the floor.
+- Create and commit the actual O3DE level and player/enemy/weapon prefabs.
+- Verify the character controller Lua bus against the selected engine build; validate grounded jumping and camera behavior in Game Mode.
+- Implement touch input widgets and persistent control customization.
+- Connect weapon projectiles/raycast damage, hit reactions, enemy AI/navigation, spawn points and wave completion.
+- Add HUD, pause/settings/restart, audio and save data.
+- Process Android assets, export the Gradle project, build APK, then install and launch-test on a physical Android device.
 
-If a bus or reflected method is unavailable in the selected engine build, inspect the Script Canvas/Lua Behavior Context for that version and adjust the script to its exact reflected name. Do not treat a successful project metadata check as proof that this scene runs.
-
-## Current limitations
-
-This prototype layer does not yet include a completed level prefab, mobile touch UI widgets, weapon firing/hit detection, enemies, wave spawning, menus, audio, production art or an APK. The next milestone is a validated Editor scene, followed by weapon/enemy gameplay and then Android export/install testing.
+The CI checks verify project metadata and Lua syntax only. They are not a substitute for an O3DE Editor play test or an APK build.

@@ -1,40 +1,39 @@
-# EC ACTION development roadmap
+# EC ACTION roadmap
 
 ## Foundation
-- [x] O3DE project descriptor and engine finder
-- [x] Android package ID and landscape orientation
-- [x] Mobile quality profile starting at Medium
-- [x] Android SDK / Java / CMake / Ninja readiness workflow
-- [ ] Register and validate the project against a pinned O3DE engine release
-- [ ] Process the first Android assets with Asset Processor
+- [x] O3DE project descriptor, engine finder and Android package/orientation
+- [x] Android SDK / Java / NDK / CMake / Ninja readiness workflow
+- [x] Lua syntax validation in CI
+- [ ] Pin and register a compatible O3DE engine release
+- [ ] Resolve and validate every project Gem against that engine
+- [ ] Process Android assets
 
-## Playable graybox
-- [x] Initial Lua first-person controller implementation
-- [x] Weapon input state scaffold
-- [x] Scene and input setup guide
-- [ ] Create and open a real O3DE test level
-- [ ] Validate Lua bus names and player movement in Game Mode
-- [ ] First-person camera and player entity in a committed level/prefab
-- [ ] Character movement, collision and ground handling validated
-- [ ] Touch look and virtual movement joystick
-- [ ] Android HUD layout and control customization
+## Gameplay source modules
+- [x] First-person movement/look input module (requires scene validation)
+- [x] Weapon fire cadence, magazine and reload state machine
+- [x] Survival wave progression state machine
+- [x] Enemy health state module
+- [ ] PhysX grounded-state jump integration and in-editor validation
+- [ ] Projectile/raycast hit detection and damage routing
+- [ ] Enemy AI/navigation and prefab spawning
+- [ ] Real O3DE level and player/weapon/enemy prefabs
 
-## Survival prototype
-- [ ] Weapon firing, aiming, reload, ammunition and damage
-- [ ] First enemy archetype and basic navigation
-- [ ] Wave director, score, health and restart
-- [ ] Offline settings and save data
+## Android gameplay
+- [ ] Left virtual joystick and right touch-look control
+- [ ] Fire/Aim/Reload/Jump touch buttons
+- [ ] Editable control positions, sizes, opacity and sensitivity
+- [ ] HUD, health/ammo/wave display, pause and restart
+- [ ] Offline gameplay test on a physical Android device
 
 ## Production
-- [ ] Coastal-city environment blockout
-- [ ] PBR materials, lighting, smoke, fire and weather
-- [ ] Character, weapon and animation assets with redistribution rights
-- [ ] Performance profiles for low, medium and high Android devices
+- [ ] Coastal-city environment and cover layout
+- [ ] Licensed PBR environment, soldier, weapon and animation assets
+- [ ] Lighting, smoke, fire, audio and effects
+- [ ] Low/medium/high Android quality profiles and performance tests
 
 ## Delivery
-- [ ] Reproducible O3DE Android project generation
-- [ ] APK build and artifact upload
-- [ ] Install and launch test on physical Android hardware
-- [ ] GPU, memory, thermal and frame pacing profiling
+- [ ] O3DE Android project generation and APK compilation
+- [ ] APK artifact published to GitHub Releases
+- [ ] Install and launch validation on physical hardware
 
-A repository check or SDK readiness check is not a game build. An APK is only considered available after a successful O3DE Android export and install/launch validation.
+A successful metadata or Lua syntax workflow is not a game build. The project is not playable until the Editor scene and Android package have both been validated.
