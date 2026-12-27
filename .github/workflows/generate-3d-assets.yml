@@ -9,7 +9,7 @@ on:
       - '.github/workflows/generate-3d-assets.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate-art:
@@ -38,3 +38,18 @@ jobs:
           path: build/ec-action-art/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Add imported source art to the project repository
+        run: |
+          set -euo pipefail
+          mkdir -p Assets/Art
+          cp build/ec-action-art/*.fbx build/ec-action-art/*.png Assets/Art/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Art
+          if git diff --cached --quiet; then
+            echo "Art assets already up to date."
+          else
+            git commit -m "Add generated EC ACTION 3D art assets"
+            git push
+          fi

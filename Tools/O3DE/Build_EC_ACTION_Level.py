@@ -6,6 +6,7 @@
 # configurable entity/component skeleton. Asset property labels can vary by
 # engine release; unresolved assignments are printed for inspection.
 import os
+import re
 import azlmbr.bus as bus
 import azlmbr.editor as editor
 import azlmbr.entity as entity
@@ -17,6 +18,8 @@ PROJECT_ASSETS = {
     "environment": "Assets/Art/EC_ACTION_Coastal_Ruins_Environment.azmodel",
     "enemy_actor": "Assets/Art/EC_ACTION_Enemy_Soldier.actor",
     "rifle": "Assets/Art/EC_ACTION_Rifle.azmodel",
+    "input_bindings": "Assets/Input/EC_ACTION.inputbindings",
+    "mobile_hud": "UI/Canvases/EC_ACTION_MobileHUD.uicanvas",
     "player_script": "Assets/Scripts/ECPlayerController.lua",
     "health_script": "Assets/Scripts/ECPlayerHealth.lua",
     "weapon_script": "Assets/Scripts/ECWeaponController.lua",
@@ -70,8 +73,9 @@ def set_property(component_id, tokens, value):
     if component_id is None:
         return False
     paths = editor.EditorComponentAPIBus(bus.Broadcast, "BuildComponentPropertyList", component_id)
-    tokens = [t.lower() for t in tokens]
-    candidates = [p for p in paths if all(t in p.lower() for t in tokens)]
+    normalize = lambda value: re.sub(r"[^a-z0-9]", "", value.lower())
+    tokens = [normalize(t) for t in tokens]
+    candidates = [p for p in paths if all(t in normalize(p) for t in tokens)]
     for path in candidates:
         try:
             outcome = editor.EditorComponentAPIBus(bus.Broadcast, "SetComponentProperty", component_id, path, value)
@@ -107,6 +111,7 @@ def add_lua(eid, script_path, custom_properties=None):
                 pass
     if not assigned:
         log("Lua script asset assignment needs review: {} ; paths={}".format(script_path, paths))
+    azlmbr.legacy.general.idle_wait(0.25)
     for key, value in (custom_properties or {}).items():
         set_property(comp, [key], value)
     return comp
@@ -175,7 +180,8 @@ def main():
 
     # Player root, camera, health receiver and weapon.
     player = create_entity("EC_ACTION_Player", (0.0, -42.0, 1.0))
-    add_component(player, "Input", required=True)
+    input_component = add_component(player, "Input", required=True)
+    set_asset_property(input_component, PROJECT_ASSETS["input_bindings"], ["bindings"])
     add_component(player, "PhysX Character Controller", required=True)
     player_controller = add_lua(player, PROJECT_ASSETS["player_script"])
     camera = create_entity("EC_ACTION_Player_Camera", (0.0, 0.0, 1.6), player)
@@ -200,6 +206,11 @@ def main():
     session = create_entity("EC_ACTION_Game_Session")
     session_script = add_lua(session, PROJECT_ASSETS["session_script"])
     set_property(session_script, ["playerentity"], health_entity)
+
+    hud = create_entity("EC_ACTION_Mobile_HUD")
+    hud_canvas = add_component(hud, "UI Canvas Asset Ref", required=False)
+    if hud_canvas:
+        set_asset_property(hud_canvas, PROJECT_ASSETS["mobile_hud"], ["canvas", "asset"])
 
     azlmbr.legacy.general.save_level()
     log("Level creation finished. Check the log for unresolved asset/property assignments.")

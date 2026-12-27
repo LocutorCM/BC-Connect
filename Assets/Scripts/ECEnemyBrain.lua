@@ -16,6 +16,9 @@ function ECEnemyBrain:OnActivate()
     self.active, self.isDead = false, false
     self.health = self.Properties.MaxHealth
     self.attackTimer = 0.0
+    self.currentWave = 1
+    self.spawnPosition = TransformBus.Event.GetWorldTranslation(self.entityId)
+    pcall(function() TransformBus.Event.SetLocalUniformScale(self.entityId, 0.001) end)
     self.handlers = {}
     local function listen(name, callback)
         local listener = { OnEventBegin = function(value) callback(value) end }
@@ -23,8 +26,11 @@ function ECEnemyBrain:OnActivate()
     end
     listen("EC_ACTION_ENEMY_ACTIVATE", function(wave)
         self.active, self.isDead = true, false
-        self.health = self.Properties.MaxHealth + math.max(0, (wave or 1) - 1) * 12.0
+        self.currentWave = wave or 1
+        self.health = self.Properties.MaxHealth + math.max(0, self.currentWave - 1) * 12.0
         self.attackTimer = 0.0
+        TransformBus.Event.SetWorldTranslation(self.entityId, self.spawnPosition)
+        pcall(function() TransformBus.Event.SetLocalUniformScale(self.entityId, 1.0) end)
     end)
     listen("EC_ACTION_ENEMY_DEACTIVATE", function()
         self.active = false
@@ -41,6 +47,7 @@ function ECEnemyBrain:ApplyDamage(amount)
         GameplayNotificationId(self.entityId, "EC_ACTION_ENEMY_HEALTH_CHANGED"), self.health)
     if self.health <= 0.0 then
         self.isDead, self.active = true, false
+        pcall(function() TransformBus.Event.SetLocalUniformScale(self.entityId, 0.001) end)
         if self.Properties.WaveDirectorEntity:IsValid() then
             GameplayNotificationBus.Event.OnEventBegin(self.Properties.WaveDirectorEntity,
                 GameplayNotificationId(self.Properties.WaveDirectorEntity, "EC_ACTION_ENEMY_DEFEATED"), self.entityId)
