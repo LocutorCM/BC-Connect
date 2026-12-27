@@ -20,6 +20,25 @@ func _ready() -> void:
     _build_model()
 
 func _build_model() -> void:
+    var imported_soldier := load("res://assets/ec_action_art/EC_ACTION_Enemy_Soldier.fbx") as PackedScene
+    if imported_soldier != null:
+        var soldier_instance := imported_soldier.instantiate()
+        soldier_instance.name = "Imported_Soldier_Model"
+        add_child(soldier_instance)
+        var animation_player := _find_animation_player(soldier_instance)
+        if animation_player != null:
+            var animations := animation_player.get_animation_list()
+            var walk_animation := ""
+            for animation_name in animations:
+                if "walk" in animation_name.to_lower():
+                    walk_animation = animation_name
+                    break
+            if walk_animation == "" and not animations.is_empty():
+                walk_animation = animations[0]
+            if walk_animation != "":
+                animation_player.play(walk_animation)
+        _add_collision()
+        return
     var body_mesh := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.radius = 0.38
@@ -48,6 +67,24 @@ func _build_model() -> void:
     skin.albedo_color = Color(0.42, 0.34, 0.28)
     head.material_override = skin
     add_child(head)
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+    if root is AnimationPlayer:
+        return root
+    for child in root.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _add_collision() -> void:
+    var collider := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.38
+    shape.height = 1.7
+    collider.shape = shape
+    collider.position.y = 0.85
+    add_child(collider)
 
 func _physics_process(delta: float) -> void:
     if not alive or not is_instance_valid(player):
