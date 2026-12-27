@@ -1,0 +1,19 @@
+# O3DE generated files
+/build/
+/Cache/
+/user/
+/Registry/
+/AssetProcessorTemp/
+/AssetProcessorTemp*
+/*.log
+*.user
+*.suo
+.idea/
+.vscode/
+.DS_Store
+
+# Android generated output
+*.apk
+*.aab
+*.keystore
+*.jks

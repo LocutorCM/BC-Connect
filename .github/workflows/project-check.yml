@@ -1,0 +1,53 @@
+name: EC ACTION project checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-project:
+    name: Validate O3DE project foundation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate project descriptor and required files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          project = json.loads((root / "project.json").read_text(encoding="utf-8"))
+          assert project.get("project_name") == "EC_ACTION", "Unexpected O3DE project_name"
+          assert project.get("display_name") == "EC ACTION", "Unexpected display_name"
+          assert project.get("engine") == "o3de", "Project must target O3DE"
+          for path in [
+              "README.md",
+              "project.json",
+              "game.cfg",
+              "autoexec.cfg",
+              "Gem/README.md",
+              "Assets/README.md",
+              "Docs/ROADMAP.md",
+          ]:
+              assert (root / path).is_file(), f"Missing required file: {path}"
+          print("O3DE project descriptor and repository foundation are valid.")
+          PY
+
+      - name: Report Android export prerequisites
+        shell: bash
+        run: |
+          echo "This check validates the repository foundation only."
+          echo "An APK is not produced by this workflow."
+          echo "Android export requires a registered O3DE engine, Android SDK/NDK,"
+          echo "Gradle, CMake/Ninja and Android-processed project assets."
