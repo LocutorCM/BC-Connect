@@ -36,10 +36,11 @@ jobs:
           EC_RESOLUTION_PERCENT: ${{ inputs.resolution || '45' }}
         run: |
           mkdir -p CINEMATIC/output/frames
-          blender --background --python CINEMATIC/tools/build_film.py
+          blender --background --python-exit-code 1 --python CINEMATIC/tools/build_film.py
 
       - name: Assemble MP4
         run: |
+          test -n "$(find CINEMATIC/output/frames -maxdepth 1 -name 'shot_*.png' -print -quit)" || { echo 'ERROR: Blender no generó fotogramas.'; exit 1; }
           ffmpeg -y -framerate 24 -i CINEMATIC/output/frames/shot_%04d.png \
             -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p \
             -movflags +faststart CINEMATIC/output/EC_ACTION_THE_LAST_FRONTIER_ANIMATIC.mp4
