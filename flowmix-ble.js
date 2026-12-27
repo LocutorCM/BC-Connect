@@ -11,7 +11,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const $=id=>document.getElementById(id);
 let device=null,server=null,char=null,connected=false,clientId=null,notify=false;
-let queue=Promise.resolve(),chunks=new Map(),snapshots=[];
+let queue=Promise.resolve(),chunks=new Map(),snapshots=[],lastValues={};
 const handlers={params:null,log:null};
 const hex=a=>Array.from(a,x=>Number(x).toString(16).padStart(2,'0')).join(' ');
 function log(s){handlers.log?.(s);window.btLog?.(s);}
@@ -116,8 +116,8 @@ async function connect(){
  }catch(e){connected=false;log('BLE: '+e.name+' · '+e.message);window.setBtUI?.(false,'FLOW 8','Error de conexión');status('No se pudo conectar: '+e.message);}
 }
 function disconnect(){if(device?.gatt?.connected)device.gatt.disconnect();connected=false;char=null;server=null;queue=Promise.resolve();window.setBtUI?.(false,'FLOW 8','Desconectado');}
-function sendKey(key,value,values){const msgs=encode(key,value,values);if(!msgs.length)return false;msgs.reduce((p,m)=>p.then(()=>write(m)),Promise.resolve()).catch(()=>{});return true;}
-function sendCC(cc,value,ch,values){return sendKey(ch+':'+cc,value,values||{});}
+function sendKey(key,value,values){lastValues[key]=value;const msgs=encode(key,value,values||lastValues);if(!msgs.length)return false;msgs.reduce((p,m)=>p.then(()=>write(m)),Promise.resolve()).catch(()=>{});return true;}
+function sendCC(cc,value,ch,values){return sendKey(ch+':'+cc,value,values||lastValues);}
 function sendPC(program,ch){return sendKey(ch+':pc',program,{});}
 function setTempo(bpm){if(!connected)return false;const n=clamp(Math.round(Number(bpm)||120),40,240);write(frame(0x40,n&255,(n>>8)&255)).catch(()=>{});return true;}
 function setSetting(id,value){if(!connected)return false;write(frame(0x25,id,1,value&255)).catch(()=>{});return true;}
