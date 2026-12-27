@@ -199,8 +199,10 @@ input[type=range]{width:100%;accent-color:var(--blue)}
       <div class="card"><h2>Routing USB · vista local</h2><p class="sub">Estos selectores no cambian el routing interno de FLOW 8; ese ajuste requiere el protocolo propietario o la app/hardware.</p>
         <label>Modo USB</label>
         <select onchange="toast('USB: '+this.value)"><option>Recording · 10 x 4</option><option>Streaming · Main Mix</option><option>Streaming · Game + Chat</option></select>
+        <label style="display:block;margin-top:14px">Fuente 5/6</label>
+        <select id="source56" onchange="setFlow8Source(9,this.value)"><option value="line">Line In 5/6</option><option value="usb">USB Playback 1/2</option></select>
         <label style="display:block;margin-top:14px">Fuente 7/8</label>
-        <select onchange="toast('Fuente: '+this.value)"><option>Line In 7/8</option><option>Bluetooth</option><option>USB Playback</option></select>
+        <select id="source78" onchange="setFlow8Source(10,this.value)"><option value="line">Line In 7/8</option><option value="usb">USB Playback 3/4</option></select>
         <div class="row" style="margin-top:15px"><div><b>Monitor post-fader</b><div class="sub">MON sigue el fader de MAIN</div></div>
         <button class="toggle" onclick="togglePostFader(this)">OFF</button></div>
       </div>
@@ -407,6 +409,7 @@ async function connectBluetooth(any=false){
     btLog('Error: '+e.name+' · '+e.message);setBtUI(false);
   }
 }
+function setFlow8Source(id,value){if(!window.Flow8BLE?.connected){toast('Conecta FLOW 8 por Bluetooth LE para cambiar la fuente.');return;}const ok=window.Flow8BLE.setSetting(id,value==='usb'?1:0);toast(ok?'Fuente enviada a FLOW 8.':'No se pudo cambiar la fuente.');}
 function disconnectBluetooth(){
   if(btDevice?.gatt?.connected)btDevice.gatt.disconnect();
   else toast('No hay conexión Bluetooth');
