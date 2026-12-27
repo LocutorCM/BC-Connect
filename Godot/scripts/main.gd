@@ -44,6 +44,18 @@ func _build_world() -> void:
     sun.light_energy = 1.05
     sun.shadow_enabled = true
     add_child(sun)
+    var imported_environment := load("res://assets/ec_action_art/EC_ACTION_Coastal_Ruins_Environment.fbx") as PackedScene
+    if imported_environment != null:
+        var environment_instance := imported_environment.instantiate()
+        environment_instance.name = "EC_ACTION_Coastal_Ruins_Environment"
+        add_child(environment_instance)
+    else:
+        _build_greybox_environment()
+    enemy_container = Node3D.new()
+    enemy_container.name = "EnemyPool"
+    add_child(enemy_container)
+
+func _build_greybox_environment() -> void:
     _add_box("Coastal asphalt", Vector3(0, -0.25, 0), Vector3(62, 0.5, 62), Color.WHITE, _pbr_material("PBR_Cracked_Asphalt", Color(0.78, 0.8, 0.82), Vector3(12, 12, 12)))
     _add_box("Sea wall", Vector3(0, 1.2, -27), Vector3(62, 2.4, 1.2), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.82, 0.8, 0.75), Vector3(4, 2, 2)))
     _add_box("Warehouse A", Vector3(-17, 4, -12), Vector3(12, 8, 10), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.76, 0.73, 0.67), Vector3(3, 3, 3)))
@@ -53,9 +65,6 @@ func _build_world() -> void:
     _add_box("Container olive", Vector3(-8, 1.3, -4), Vector3(8, 2.6, 3), Color.WHITE, _pbr_material("PBR_Faded_Military_Paint", Color(0.82, 0.88, 0.78), Vector3(4, 2, 2)))
     _add_box("Concrete barrier 1", Vector3(4, 0.65, -9), Vector3(5, 1.3, 0.8), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.85, 0.82, 0.75), Vector3(2, 2, 2)))
     _add_box("Concrete barrier 2", Vector3(-4, 0.65, 10), Vector3(5, 1.3, 0.8), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.85, 0.82, 0.75), Vector3(2, 2, 2)))
-    enemy_container = Node3D.new()
-    enemy_container.name = "EnemyPool"
-    add_child(enemy_container)
 
 func _pbr_material(prefix: String, tint: Color = Color.WHITE, tiling: Vector3 = Vector3(4, 4, 4)) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
