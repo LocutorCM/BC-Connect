@@ -246,14 +246,14 @@
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
-    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0){setTimeout(syncSupportedStateToHardware,80);setStatus('Snapshot local cargado; aplicando solo controles MIDI compatibles. No es una escena interna de FLOW 8.');}return;}
+    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0){if(window.Flow8BLE?.connected)window.Flow8BLE.loadSnapshot(index);else setTimeout(syncSupportedStateToHardware,80);setStatus(window.Flow8BLE?.connected?'Snapshot enviado a FLOW 8 por BLE.':'Snapshot local cargado; aplicando solo controles MIDI compatibles.');}return;}
     const masterMute=t.id==='masterMute'||t.id==='mMute';
     if(masterMute)setStatus('Mute de bus no tiene un mensaje MIDI documentado en este mapa.');
   },true);
 
   // FX Mute is a local preview control; no verified hardware bus-mute CC exists.
   document.addEventListener('click',e=>{
-    if(e.target.closest?.('#fxMuteBtn'))setStatus('FX Mute afecta la preescucha local; FLOW 8 no tiene un CC de mute de retorno verificado.');
+    if(e.target.closest?.('#fxMuteBtn')){if(window.Flow8BLE?.connected){setTimeout(()=>window.Flow8BLE.setFxMute(!!document.getElementById('fxMuteBtn')?.classList.contains('on')),0);setStatus('FX Mute enviado por BLE.');}else setStatus('FX Mute local; conecta por BLE para controlar los retornos FX.');}
   },true);
 
   // Stage double-click mute is also an input mute command.
