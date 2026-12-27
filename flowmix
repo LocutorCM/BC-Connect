@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
         <button class="btn primary" id="micFxBtn" onclick="startMicFx()">🎤 Probar con micrófono</button>
       </div>
       <div id="fxChannelSends" style="margin-top:13px"></div>
-      <p class="sub" style="margin-top:11px">El micrófono de la computadora entra como MIC 1. Usa audífonos.</p>
+      <p class="sub" style="margin-top:11px">Prueba local del micrófono del ordenador; no procesa el audio USB de FLOW 8 ni modifica su DSP interno. Usa audífonos.</p>
     </div>
   </section>
 
@@ -218,6 +218,14 @@ input[type=range]{width:100%;accent-color:var(--blue)}
         <div class="row" style="margin-top:13px"><b>48V Mic 1</b><button class="toggle" id="phantom1" onclick="togglePhantom(0)">OFF</button></div>
         <div class="row" style="margin-top:13px"><b>48V Mic 2</b><button class="toggle" id="phantom2" onclick="togglePhantom(1)">OFF</button></div>
       </div>
+    </div>
+    <div class="card" style="margin-top:13px">
+      <h2>Compatibilidad MIDI · FLOW 8</h2>
+      <p class="sub" style="line-height:1.65">
+        <b>Control USB MIDI disponible:</b> faders de entradas y buses, Mute/Solo, Pan, Gain, compresor, EQ de 4 bandas, envíos MON/FX, 48 V (mantener pulsado 2 segundos), presets FX y Tap Tempo.
+        <br><br><b>Local o no verificado:</b> Low-Cut ON/OFF (el MIDI controla una frecuencia continua), limitador ON/OFF, EQ gráfico de 9 bandas, routing USB, footswitch, medidores, EZ-GAIN y mezcla de prueba del micrófono del ordenador.
+        <br><br><b>No disponible:</b> control por Bluetooth BLE, retorno MIDI, sincronización con los controles físicos y lectura de escenas del hardware. No se enviarán órdenes para esas funciones.
+      </p>
     </div>
   </section>
 </main>
@@ -1061,14 +1069,7 @@ function syncPhantom(){
   });
 }
 function ezGain(){
-  toast('EZ-GAIN escuchando señal…');
-  setTimeout(()=>{
-    channels.forEach(ch=>{
-      ch.gain=Math.max(8,Math.min(48,Math.round(42-ch.levels.main*.22+Math.random()*5)));
-      ch.levels[currentLayer]=gainToFader(ch.gain);
-    });
-    renderMixer();updateFxAudio();toast('EZ-GAIN listo');
-  },1300);
+  toast('EZ-GAIN real no está disponible por MIDI. No se modificó ninguna ganancia.');
 }
 function openWizard(){$('wizardSheet').classList.add('open');wizardBack()}
 function wizardBack(){$('wiz1').classList.add('active');$('wiz2').classList.remove('active')}
