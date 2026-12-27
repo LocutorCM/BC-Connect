@@ -598,8 +598,44 @@ function selectMIDIOut(id){
   midiOut=midiAccess.outputs.get(id)||null;
   setStatus(midiOut?'Out: '+midiOut.name:'No Out');
 }
-function sendCC(cc,val,ch){ if(!midiOut) return; midiOut.send([0xB0|((ch-1)&0x0F), cc&0x7F, val&0x7F]); }
-function sendProgramChange(pc,ch){ if(!midiOut) return; midiOut.send([0xC0|((ch-1)&0x0F),(pc-1)&0x7F]); }
+/* ===== MIDI ROUTING GUARD =====
+ * MIDI channels below are 1-based, as used by the FLOW 8 mapping in this project.
+ * Keep control families on their documented mixer/input/bus/FX destinations.
+ */
+function midiRouteAllowed(cc,ch){
+  if(!Number.isInteger(cc)||cc<0||cc>127||!Number.isInteger(ch)||ch<1||ch>16) return false;
+  if(cc===CC_FADER) return ch>=1&&ch<=12;
+  if(cc===CC_MUTE||cc===CC_SOLO) return ch>=1&&ch<=7;
+  if(cc===CC_GAIN||cc===CC_LOWCUT||cc===CC_COMP) return ch>=1&&ch<=6;
+  if(cc===CC_PAN) return ch>=1&&ch<=8;
+  if(cc>=CC_EQ_LOW&&cc<=CC_EQ_HI) return ch>=1&&ch<=6;
+  if(cc>=CC_SEND_MON1&&cc<=CC_SEND_FX2) return ch>=1&&ch<=7;
+  if(cc===CC_48V) return ch===1||ch===2;
+  if(cc===MAIN_BUS_LIMITER_CC) return ch>=8&&ch<=12;
+  if(cc===MAIN_BUS_BALANCE_CC) return ch===MAIN_BUS_CHANNEL;
+  if(cc===FX_PARAM1_CC||cc===FX_PARAM2_CC) return ch===FX1_CHANNEL||ch===FX2_CHANNEL;
+  return false;
+}
+function sendCC(cc,val,ch){
+  if(!midiOut) return false;
+  if(!midiRouteAllowed(cc,ch)){
+    setStatus(`Blocked unsupported MIDI route: CC ${cc}, channel ${ch}`);
+    return false;
+  }
+  if(!Number.isFinite(val)){ setStatus('Blocked invalid MIDI value'); return false; }
+  midiOut.send([0xB0|((ch-1)&0x0F), cc&0x7F, clamp(Math.round(val),0,127)]);
+  return true;
+}
+function sendProgramChange(pc,ch){
+  if(!midiOut) return false;
+  const allowed=(ch===FX1_CHANNEL||ch===FX2_CHANNEL||ch===SNAPSHOT_CHANNEL);
+  if(!allowed||!Number.isInteger(pc)||pc<1||pc>16){
+    setStatus(`Blocked unsupported program change: program ${pc}, channel ${ch}`);
+    return false;
+  }
+  midiOut.send([0xC0|((ch-1)&0x0F),(pc-1)&0x7F]);
+  return true;
+}
 
 /* ===== KNOB RAW UPDATE ===== */
 function setKnobRaw(knob,raw,role){
@@ -737,13 +773,15 @@ function loadScene(){
 /* ===== PANIC ===== */
 function panic(){
   if(!midiOut) return;
-  for(let ch=0; ch<16; ch++){
-    midiOut.send([0xB0|ch,121,0]);
-    midiOut.send([0xB0|ch,123,0]);
-    midiOut.send([0xB0|ch,CC_MUTE,BOOL_OFF]);
-    midiOut.send([0xB0|ch,CC_SOLO,BOOL_OFF]);
+  // Limit the panic action to the seven mixer input strips; never broadcast
+  // mute/solo or reset messages to FX engines, snapshots, or unrelated channels.
+  for(let ch=1; ch<=NUM_CHANNELS; ch++){
+    midiOut.send([0xB0|(ch-1),121,0]);
+    midiOut.send([0xB0|(ch-1),123,0]);
+    sendCC(CC_MUTE,BOOL_OFF,ch);
+    sendCC(CC_SOLO,BOOL_OFF,ch);
   }
-  setStatus('Panic sent');
+  setStatus('Panic sent to mixer input channels');
 }
 
 /* ===== INIT ===== */
