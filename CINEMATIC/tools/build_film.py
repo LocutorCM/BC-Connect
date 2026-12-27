@@ -135,14 +135,8 @@ for i in range(70):
     p.location.z += .8
     p.keyframe_insert(data_path="location",frame=288)
 
-# Subtle camera DOF and compositor glow.
-scene.use_nodes=True
-nodes=scene.node_tree.nodes; nodes.clear()
-rl=nodes.new("CompositorNodeRLayers"); glare=nodes.new("CompositorNodeGlare")
-glare.glare_type="FOG_GLOW"; glare.threshold=1.8; glare.quality="MEDIUM"
-comp=nodes.new("CompositorNodeComposite")
-scene.node_tree.links.new(rl.outputs["Image"],glare.inputs["Image"])
-scene.node_tree.links.new(glare.outputs["Image"],comp.inputs["Image"])
+# Skip compositor nodes for Blender 5.x compatibility.
+# The scene renders directly; glow can be added in a later compositor pass.
 
 # Save scene and render frame sequence.
 blend_path=os.path.join(ROOT,"EC_ACTION_animatic.blend")
