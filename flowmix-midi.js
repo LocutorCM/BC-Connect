@@ -251,6 +251,11 @@
     if(masterMute)setStatus('Mute de bus no tiene un mensaje MIDI documentado en este mapa.');
   },true);
 
+  // FX Mute is a local preview control; no verified hardware bus-mute CC exists.
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('#fxMuteBtn'))setStatus('FX Mute afecta la preescucha local; FLOW 8 no tiene un CC de mute de retorno verificado.');
+  },true);
+
   // Stage double-click mute is also an input mute command.
   document.addEventListener('dblclick',e=>{
     const item=e.target.closest?.('.stageItem');if(!item)return;
@@ -283,7 +288,14 @@
     const b=phantomButton(e.target);if(!b)return;
     if(suppressPhantomClick){e.preventDefault();e.stopImmediatePropagation();suppressPhantomClick=false;return;}
     const i=b.id==='phantom1'?0:b.id==='phantom2'?1:Number(b.dataset.channelIndex);
-    if(Number.isInteger(i)&&i>=0&&i<=1)setTimeout(()=>sendCC(CC.PHANTOM,channels[i]?.phantom?127:0,i+1),0);
+    if(!Number.isInteger(i)||i<0||i>1)return;
+    // The editor button has no inline handler: a normal tap while 48 V is active
+    // must explicitly turn it off. Top-menu buttons keep their original toggle.
+    if(b.id==='editPhantom'&&channels[i]?.phantom){
+      channels[i].phantom=false;b.classList.remove('on');b.textContent='OFF';syncPhantom();
+      sendCC(CC.PHANTOM,0,i+1);setStatus('48 V desactivado en MIC '+(i+1));return;
+    }
+    setTimeout(()=>sendCC(CC.PHANTOM,channels[i]?.phantom?127:0,i+1),0);
   },true);
 
   // Gain/pan knobs are pointer-driven rather than range inputs.
