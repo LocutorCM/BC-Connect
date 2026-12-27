@@ -11,6 +11,9 @@ var camera: Camera3D
 var ray: RayCast3D
 var move_touch := Vector2.ZERO
 var firing := false
+var aiming := false
+var crouching := false
+var look_sensitivity := 1.0
 var cooldown := false
 var reloading := false
 var pitch := 0.0
@@ -110,8 +113,8 @@ func _input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _look(value: Vector2) -> void:
-	rotate_y(-value.x * 0.0024)
-	pitch = clamp(pitch - value.y * 0.0024, -1.28, 1.28)
+	rotate_y(-value.x * 0.0024 * look_sensitivity)
+	pitch = clamp(pitch - value.y * 0.0024 * look_sensitivity, -1.28, 1.28)
 	camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
@@ -135,6 +138,21 @@ func set_move(value: Vector2) -> void:
 
 func set_firing(value: bool) -> void:
 	firing = value
+
+func set_aiming(value: bool) -> void:
+	aiming = value
+	if camera:
+		var tween := create_tween()
+		tween.tween_property(camera, "fov", 58.0 if aiming else 82.0, 0.12)
+
+func toggle_crouch() -> void:
+	crouching = not crouching
+	var collision_node := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision_node and collision_node.shape is CapsuleShape3D:
+		collision_node.shape.height = 1.15 if crouching else 1.8
+
+func set_look_sensitivity(value: float) -> void:
+	look_sensitivity = clampf(value, 0.4, 2.5)
 
 func jump() -> void:
 	if is_on_floor():
