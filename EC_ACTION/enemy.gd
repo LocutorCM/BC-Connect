@@ -14,6 +14,8 @@ var right_leg: Node3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
+	if _load_soldier_model():
+		return
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.36
@@ -49,6 +51,55 @@ func _ready() -> void:
 	right_leg = _limb(Vector3(0.19, 0.55, 0), 0.72, dark, torn)
 	_part(Vector3(-0.16, 1.31, -0.19), Vector3(0.10, 0.20, 0.04), torn, Vector3(0, 0, -0.3))
 	_part(Vector3(0.20, 1.12, -0.19), Vector3(0.08, 0.24, 0.04), torn, Vector3(0, 0, 0.2))
+
+func _load_soldier_model() -> bool:
+	# Soldier.glb se descarga en CI y se importa como recurso de Godot.
+	if not ResourceLoader.exists("res://Soldier.glb"):
+		return false
+	var packed := load("res://Soldier.glb") as PackedScene
+	if packed == null:
+		push_warning("No se pudo cargar Soldier.glb; se usará el personaje provisional.")
+		return false
+	var visual := packed.instantiate() as Node3D
+	if visual == null:
+		return false
+	add_child(visual)
+	visual.name = "SoldierVisual"
+	visual.position = Vector3.ZERO
+	visual.scale = Vector3.ONE
+	_prepare_soldier_visual(visual)
+	var animator := _find_animation_player(visual)
+	if animator:
+		var preferred := ["Run", "run", "Walking", "Walk", "walking", "Idle", "idle"]
+		for animation_name in preferred:
+			if animator.has_animation(animation_name):
+				animator.play(animation_name)
+				break
+	return true
+
+func _prepare_soldier_visual(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mesh_node := node as MeshInstance3D
+		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh_node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		for surface_index in range(mesh_node.get_surface_override_material_count()):
+			var material := mesh_node.get_active_material(surface_index)
+			if material is StandardMaterial3D:
+				var standard := material as StandardMaterial3D
+				standard.roughness = 0.75
+				standard.metallic = 0.08
+				standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for child in node.get_children():
+		_prepare_soldier_visual(child)
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found:
+			return found
+	return null
 
 func _sphere(pos: Vector3, radius: float, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -114,10 +165,11 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_direction.z * 1.75
 		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
 		walk_phase += delta * 7.0
-		left_leg.rotation.x = sin(walk_phase) * 0.55
-		right_leg.rotation.x = -sin(walk_phase) * 0.55
-		left_arm.rotation.x = -sin(walk_phase) * 0.42 - 0.35
-		right_arm.rotation.x = sin(walk_phase) * 0.42 - 0.35
+		if is_instance_valid(left_leg):
+			left_leg.rotation.x = sin(walk_phase) * 0.55
+			right_leg.rotation.x = -sin(walk_phase) * 0.55
+			left_arm.rotation.x = -sin(walk_phase) * 0.42 - 0.35
+			right_arm.rotation.x = sin(walk_phase) * 0.42 - 0.35
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
