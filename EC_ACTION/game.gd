@@ -15,8 +15,17 @@ var hud: CanvasLayer
 var labels := {}
 var banner: Label
 var materials := {}
+var control_scale := 1.0
+var control_alpha := 0.88
+var controls_config := ConfigFile.new()
+var controls_file := "user://ec_action_controls.cfg"
+var editable_controls := false
+var hud_buttons: Array[Control] = []
 
 func _ready() -> void:
+	controls_config.load(controls_file)
+	control_scale = float(controls_config.get_value("hud", "scale", 1.0))
+	control_alpha = float(controls_config.get_value("hud", "alpha", 0.88))
 	_world()
 	player = CharacterBody3D.new()
 	player.set_script(PLAYER)
@@ -562,9 +571,16 @@ func _ui() -> void:
 	stick.position = Vector2(25, -182)
 	root.add_child(stick)
 	stick.changed.connect(player.set_move)
+	hud_buttons.append(stick)
 	_hold(root, "DISPARAR", Vector2(-158, -108), Vector2(138, 76), player.set_firing)
 	_button(root, "RECARGAR", Vector2(-300, -84), Vector2(120, 54), player.reload_weapon)
 	_button(root, "SALTAR", Vector2(-164, -198), Vector2(105, 54), player.jump)
+	_hold(root, "APUNTAR", Vector2(-300, -166), Vector2(112, 54), player.set_aiming)
+	_button(root, "AGACHAR", Vector2(-430, -84), Vector2(112, 54), player.toggle_crouch)
+	for hud_control in hud_buttons:
+		hud_control.scale = Vector2.ONE * control_scale
+		hud_control.modulate.a = control_alpha
+	_button(root, "CONFIG", Vector2(-118, -210), Vector2(100, 48), _open_controls_settings)
 
 func _label(parent: Control, value: String, position: Vector2, size: int) -> Label:
 	var label := Label.new()
@@ -589,6 +605,7 @@ func _button(parent: Control, value: String, position: Vector2, button_size: Vec
 	button.position = position
 	parent.add_child(button)
 	button.pressed.connect(callback)
+	hud_buttons.append(button)
 	return button
 
 func _hold(parent: Control, value: String, position: Vector2, button_size: Vector2, callback: Callable) -> void:
@@ -603,6 +620,69 @@ func _hold(parent: Control, value: String, position: Vector2, button_size: Vecto
 	parent.add_child(button)
 	button.button_down.connect(func(): callback.call(true))
 	button.button_up.connect(func(): callback.call(false))
+	hud_buttons.append(button)
+
+
+func _open_controls_settings() -> void:
+	var old_panel := hud.get_node_or_null("ControlsSettings")
+	if old_panel:
+		old_panel.queue_free()
+		return
+	var panel := PanelContainer.new()
+	panel.name = "ControlsSettings"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-220, -220)
+	panel.custom_minimum_size = Vector2(440, 440)
+	hud.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "CONTROLES — PERSONALIZACIÓN"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+	var size_text := Label.new()
+	size_text.text = "Tamaño de botones"
+	column.add_child(size_text)
+	var size_slider := HSlider.new()
+	size_slider.min_value = 0.7
+	size_slider.max_value = 1.5
+	size_slider.step = 0.05
+	size_slider.value = control_scale
+	column.add_child(size_slider)
+	size_slider.value_changed.connect(func(v):
+		control_scale = v
+		controls_config.set_value("hud", "scale", v)
+		controls_config.save(controls_file)
+		for c in hud_buttons:
+			c.scale = Vector2.ONE * v
+	)
+	var alpha_text := Label.new()
+	alpha_text.text = "Transparencia"
+	column.add_child(alpha_text)
+	var alpha_slider := HSlider.new()
+	alpha_slider.min_value = 0.35
+	alpha_slider.max_value = 1.0
+	alpha_slider.step = 0.05
+	alpha_slider.value = control_alpha
+	column.add_child(alpha_slider)
+	alpha_slider.value_changed.connect(func(v):
+		control_alpha = v
+		controls_config.set_value("hud", "alpha", v)
+		controls_config.save(controls_file)
+		for c in hud_buttons:
+			c.modulate.a = v
+	)
+	var layout := Button.new()
+	layout.text = "Editar posiciones (arrastrar controles)"
+	column.add_child(layout)
+	layout.pressed.connect(func():
+		editable_controls = not editable_controls
+		layout.text = "Edición de posiciones: " + ("ACTIVA" if editable_controls else "INACTIVA")
+	)
+	var close := Button.new()
+	close.text = "CERRAR"
+	column.add_child(close)
+	close.pressed.connect(func(): panel.queue_free())
 
 func _menu() -> void:
 	var panel := PanelContainer.new()
