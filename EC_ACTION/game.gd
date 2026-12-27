@@ -251,7 +251,8 @@ func _build_port_world() -> void:
 		var height := rng.randf_range(13.0, 27.0)
 		var width := rng.randf_range(13.0, 19.0)
 		var depth := rng.randf_range(12.0, 17.0)
-		_port_box(self, center + Vector3(0, height * 0.5, 0), Vector3(width, height, depth), damaged, true, rng.randf_range(-0.045, 0.045))
+		var building_center := Vector3(center.x, height * 0.5, center.z)
+		_port_box(self, building_center, Vector3(width, height, depth), damaged, true, rng.randf_range(-0.045, 0.045))
 		for floor_index in range(int(height / 3.0)):
 			for column in range(int(width / 3.2)):
 				var wx := center.x - width * 0.5 + 1.8 + float(column) * 3.2
@@ -260,7 +261,7 @@ func _build_port_world() -> void:
 					_port_box(self, Vector3(wx, wy, center.z - depth * 0.5 - 0.06), Vector3(1.8, 1.65, 0.09), dark_glass if rng.randf() > 0.38 else steel)
 				else:
 					_port_box(self, Vector3(wx, wy, center.z - depth * 0.5 - 0.10), Vector3(2.0, 1.9, 0.12), rust)
-		_port_box(self, center + Vector3(0, height + 0.18, 0), Vector3(width * 1.05, 0.36, depth * 1.05), concrete)
+		_port_box(self, building_center + Vector3(0, height * 0.5 + 0.18, 0), Vector3(width * 1.05, 0.36, depth * 1.05), concrete)
 
 	# Contenedores marítimos con nervaduras, pintura envejecida y marcas de carga.
 	var container_colors := [
@@ -268,13 +269,15 @@ func _build_port_world() -> void:
 		Color(0.24, 0.31, 0.12), Color(0.48, 0.29, 0.09),
 		Color(0.13, 0.19, 0.27), Color(0.34, 0.075, 0.065)
 	]
+	var container_materials: Array[StandardMaterial3D] = []
+	for material_index in range(container_colors.size()):
+		container_materials.append(_port_material("container_shared_%d" % material_index, container_colors[material_index], 410 + material_index, 0.35, 0.68, 0.42, 0.12))
 	for i in range(34):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := side * rng.randf_range(13.0, 23.0)
 		var z := 38.0 - float(i) * 5.1 + rng.randf_range(-1.8, 1.8)
 		var level := 1.0 if rng.randf() > 0.78 else 0.0
-		var color: Color = container_colors[i % container_colors.size()]
-		var container_material := _port_material("container_%d" % i, color, 400 + i, 0.35, 0.68, 0.42, 0.12)
+		var container_material: StandardMaterial3D = container_materials[i % container_materials.size()]
 		var center := Vector3(x, 1.35 + level * 2.72, z)
 		var yaw := rng.randf_range(-0.10, 0.10)
 		_port_box(self, center, Vector3(6.1, 2.65, 2.55), container_material, true, yaw)
