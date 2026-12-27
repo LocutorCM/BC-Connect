@@ -1,657 +1,1097 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <title>Flow 8 Web MIDI Remote</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <link rel="stylesheet" href="ui.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FLOW Mix</title>
+<style>
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1420;--panel:#16202f;--panel2:#1c293b;--line:#2a3a50;--mut:#93a4ba;--blue:#1597d6;--green:#35c759;--red:#ff453a;--yellow:#ffd60a}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#1d3552,var(--bg));color:#fff;padding-bottom:74px}
+button,input,select{font:inherit}button{cursor:pointer}
+header{height:64px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:rgba(13,20,32,.94);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:11px}.logo{font-size:25px;font-weight:950}.logo span{color:#38bdf8}
+.btStatus{font-size:12px;color:var(--mut)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#64748b;margin-right:6px}.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.headBtns{display:flex;gap:8px}
+.btBtn{border:1px solid #2563eb;background:linear-gradient(180deg,#1d4ed8,#1e40af);color:#fff;border-radius:999px;padding:10px 15px;font-weight:950}
+.btBtn.connected{background:linear-gradient(180deg,#16a34a,#15803d);border-color:#22c55e}
+.iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:#fff;font-size:18px}
+.layers{display:flex;gap:7px;padding:11px 14px;overflow-x:auto;background:rgba(16,25,39,.95);border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:29}
+.layer{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--mut);padding:9px 17px;border-radius:999px;font-weight:950}
+.layer.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.layer.mon.active{background:#ea580c;border-color:#ea580c}
+.layer.fx.active{background:#7c3aed;border-color:#7c3aed}
+main{max-width:1500px;margin:auto;padding:14px}
+.view{display:none}.view.active{display:block}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{margin:0;font-size:21px}.sub{color:var(--mut);font-size:13px;margin-top:3px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:#fff;border-radius:11px;padding:10px 14px;font-weight:900}
+.btn.primary{background:var(--blue);border-color:var(--blue)}.btn.danger{background:#5c1714;border-color:var(--red)}.btn.warn{background:#5a3210;border-color:#f59e0b}
+#mixer{display:grid;grid-template-columns:repeat(9,minmax(116px,1fr)) 134px;gap:10px;overflow-x:auto;padding-bottom:9px}
+.strip{min-width:116px;background:linear-gradient(180deg,#1a2739,#121c2a);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 16px 34px rgba(0,0,0,.28);cursor:pointer}
+.strip input,.strip button,.strip .knob{cursor:auto}
+.strip.master{border-color:var(--c,#38bdf8);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#16202f),#121c2a)}
+.stripHead{padding:11px 7px 9px;text-align:center;border-bottom:3px solid var(--c,#38bdf8);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,transparent),transparent)}
+.chIcon{font-size:25px}.chName{font-weight:950;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chNum{font-size:10px;letter-spacing:1.5px;color:var(--mut);margin-top:2px}
+.knobs{display:flex;justify-content:space-around;padding:12px 4px 2px}
+.knobWrap{text-align:center;font-size:9px;letter-spacing:1px;color:var(--mut);font-weight:900}
+.knob{width:38px;height:38px;border-radius:50%;margin:0 auto 5px;position:relative;background:radial-gradient(circle at 35% 30%,#46586e,#111a28 68%);border:2px solid #3b4d66;box-shadow:0 6px 14px rgba(0,0,0,.45);cursor:ns-resize;touch-action:none}
+.knob:after{content:"";position:absolute;left:50%;top:3px;width:3px;height:13px;border-radius:9px;background:var(--c,#38bdf8);transform:translateX(-50%)}
+.knobVal{font-size:10px;color:#cdefff;font-weight:900;margin-top:2px}
+.muteFlag{height:17px;text-align:center;font-size:11px;font-weight:950;color:var(--red)}
+.faderArea{display:flex;justify-content:center;gap:13px;padding:6px 8px}
+.meter{width:11px;height:228px;border-radius:99px;background:repeating-linear-gradient(0deg,#101722 0 7px,#26344a 7px 9px);border:1px solid #33465f;overflow:hidden;display:flex;align-items:flex-end}
+.meterFill{width:100%;height:50%;background:linear-gradient(0deg,#22c55e 0 62%,#ffd60a 80%,#ff453a 97%);transition:height .08s}
+input.fader{writing-mode:vertical-lr;direction:rtl;width:38px;height:228px;accent-color:var(--c,#38bdf8)}
+.db{text-align:center;font-weight:950;color:#cdefff;font-variant-numeric:tabular-nums}
+.eff{text-align:center;font-size:10px;color:var(--mut);font-weight:800;margin-top:2px}
+.configBtn{margin:9px 11px 0;width:calc(100% - 22px);border:1px solid var(--c,#38bdf8);background:color-mix(in srgb,var(--c,#38bdf8) 18%,#101827);color:#fff;border-radius:11px;padding:10px 6px;font-weight:950;cursor:pointer}
+.configBtn:active{transform:scale(.98)}
+.msBtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:11px}
+.msBtns button{border:1px solid var(--line);background:#101827;color:#cbd5e1;border-radius:10px;padding:9px 2px;font-weight:950}
+.msBtns button.muteOn{background:var(--red);border-color:var(--red);color:#fff}
+.msBtns button.soloOn{background:var(--yellow);border-color:var(--yellow);color:#3a2d00}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+label{font-size:12px;color:var(--mut);font-weight:850}
+select,input[type=text]{width:100%;margin-top:7px;background:#0d1522;color:#fff;border:1px solid var(--line);border-radius:11px;padding:11px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.value{font-weight:950;color:#bfeaff;white-space:nowrap}
+.toggle{min-width:78px;border:1px solid var(--line);background:#0d1522;color:var(--mut);border-radius:999px;padding:9px 12px;font-weight:950}
+.toggle.on{background:var(--green);border-color:var(--green);color:#062b12}
+.toggle.red.on{background:var(--red);border-color:var(--red);color:#fff}
+.toggle.yellow.on{background:var(--yellow);border-color:var(--yellow);color:#3a2d00}
+#stage{min-height:560px;position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:radial-gradient(circle at 50% 0,rgba(56,189,248,.3),transparent 44%),linear-gradient(180deg,#1b2a40 0 58%,#0d1420 58%)}
+#stage:before{content:"";position:absolute;left:8%;right:8%;bottom:11%;height:35%;background:linear-gradient(180deg,#34465f,#1b2739);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
+.stageHint{position:absolute;left:16px;top:14px;z-index:3;color:#dbeafe;font-size:13px}
+.stageItem{position:absolute;width:92px;transform:translate(-50%,-50%);text-align:center;cursor:grab;user-select:none;touch-action:none;z-index:2}
+.stageItem .bubble{width:68px;height:68px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:32px;background:rgba(13,20,32,.92);border:3px solid var(--c,#38bdf8)}
+.stageItem.muted .bubble{border-color:var(--red);opacity:.55}
+.stageItem b{display:block;margin-top:6px;text-shadow:0 2px 8px #000}.stageItem small{color:#d6dde8}
+.fxPreset,.snapshot{width:100%;text-align:left;border:1px solid var(--line);background:#111b2a;color:#fff;border-radius:13px;padding:13px;margin-top:9px;font-weight:850}
+.fxPreset.active{border-color:#8b5cf6;background:#2b2145}
+.snapshot{display:flex;justify-content:space-between;align-items:center}.snapshot small{color:var(--mut);display:block;margin-top:3px}
+.bottomNav{position:fixed;left:0;right:0;bottom:0;height:70px;z-index:40;background:rgba(13,20,32,.98);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr)}
+.bottomNav button{border:0;background:transparent;color:var(--mut);font-weight:900;font-size:12px}
+.bottomNav button span{display:block;font-size:22px;margin-bottom:2px}.bottomNav button.active{color:#38bdf8}
+.sheetWrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.66);display:none;align-items:flex-end;justify-content:center}
+.sheetWrap.open{display:flex}
+.sheet{width:min(980px,100%);max-height:93vh;overflow:auto;background:#142033;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;position:sticky;top:-18px;background:#142033;padding:14px 0;z-index:2}
+.eqBox{height:180px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),#0b1220;background-size:100% 36px,12.5% 100%}
+.eqBox svg{width:100%;height:100%}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:12px}
+.controls9{display:grid;grid-template-columns:repeat(9,1fr);gap:8px;margin-top:12px}
+.control{background:#0f1929;border:1px solid var(--line);border-radius:15px;padding:12px;text-align:center}
+.control input.vert{writing-mode:vertical-lr;direction:rtl;width:32px;height:150px}
+.choiceGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
+.choice{border:1px solid var(--line);background:#111b2a;color:#fff;border-radius:16px;padding:18px;font-weight:950}
+.choice span{display:block;font-size:34px;margin-bottom:8px}
+.wizardStep{display:none}.wizardStep.active{display:block}
+.log{background:#070d16;border:1px solid var(--line);border-radius:14px;padding:13px;min-height:120px;max-height:240px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;color:#a5f3fc;white-space:pre-wrap;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);z-index:90;background:#f4f6f8;color:#111827;padding:12px 17px;border-radius:999px;font-weight:950;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls9{grid-template-columns:repeat(3,1fr)}.choiceGrid{grid-template-columns:1fr 1fr}.btStatus{display:none}}
+</style>
 </head>
 <body>
+
 <header>
-  <h1>Flow 8 Web MIDI Remote</h1>
-  <div class="inline device-selectors">
-    <label>Out:
-      <select id="midiOut"></select>
-    </label>
-    <button id="refreshBtn">Refresh</button>
-    <button id="panicBtn" class="danger">Panic</button>
-    <span id="status">Initializing…</span>
+  <div class="brand">
+    <div class="logo">FLOW <span>Mix</span></div>
+    <div class="btStatus"><span class="dot" id="btDot"></span><b id="btName">FLOW 8</b><br><span id="btState">Sin conectar</span></div>
+  </div>
+  <div class="headBtns">
+    <button class="btBtn" id="btBtn" onclick="openBluetooth()">ᛒ Conectar FLOW 8</button>
+    <button class="iconBtn" onclick="openWizard()">?</button>
+    <button class="iconBtn" onclick="showView('menu')">☰</button>
   </div>
 </header>
 
-<section class="tabs">
-  <div class="tab-bar">
-    <button data-tab="main" class="active">Main</button>
-    <button data-tab="scene">Scene & Options</button>
-    <button data-tab="fx">FX 1 / 2</button>
-  </div>
+<div class="layers" id="layers"></div>
 
-  <div class="tab-content active" id="tab-main">
-    <main class="channels" id="channelsContainer">
-
-      <!-- Channel 1 -->
-      <div class="channel-strip" data-channel="1">
-        <div class="label-row">
-          <div class="label channel-label" id="label-ch1" contenteditable="true">CH 1</div>
-          <button class="btn-small phantom" id="phantom-ch1" data-channel="1" title="48V channel CH 1 (Click and hold to activate)">48V</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch1-gain" data-role="gain" data-channel="1" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch1-lowcut" data-role="lowcut" data-channel="1" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch1-comp" data-role="comp" data-channel="1" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="1" title="EQ channel CH 1">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap">
-            <div class="knob send-knob" id="knob-ch1-fx1" data-channel="1" data-send="fx1" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">FX1</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob send-knob" id="knob-ch1-fx2" data-channel="1" data-send="fx2" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">FX2</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob send-knob" id="knob-ch1-mon1" data-channel="1" data-send="mon1" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">MON1</div>
-          </div>
-          <div class="knob-wrap mon2-send-wrap">
-            <div class="knob send-knob" id="knob-ch1-mon2" data-channel="1" data-send="mon2" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">MON2</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch1" data-channel="1" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch1">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch1" data-channel="1" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch1">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch1" data-channel="1" title="Mute channel CH 1">M</button>
-            <button class="btn-small reset-btn" data-channel="1" title="Reset channel CH 1">Reset</button>
-            <button class="btn-small solo" id="solo-ch1" data-channel="1" title="Solo channel CH 1">S</button>
-          </div>
-        </div>
+<main>
+  <section class="view active" id="view-mixer">
+    <div class="toolbar">
+      <div>
+        <h2 id="layerTitle">MAIN MIX</h2>
+        <div class="sub" id="layerSub">Click en el canal o en ⚙️ Configurar para abrir Gain, Low-Cut, EQ y compresor.</div>
       </div>
-
-      <!-- Channel 2 -->
-      <div class="channel-strip" data-channel="2">
-        <div class="label-row">
-          <div class="label channel-label" id="label-ch2" contenteditable="true">CH 2</div>
-          <button class="btn-small phantom" id="phantom-ch2" data-channel="2" title="48V channel CH 2 (Click and hold to activate)">48V</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch2-gain" data-role="gain" data-channel="2" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch2-lowcut" data-role="lowcut" data-channel="2" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch2-comp" data-role="comp" data-channel="2" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="2" title="EQ channel CH 2">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch2-fx1" data-channel="2" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch2-fx2" data-channel="2" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch2-mon1" data-channel="2" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch2-mon2" data-channel="2" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch2" data-channel="2" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch2">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch2" data-channel="2" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch2">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch2" data-channel="2" title="Mute channel CH 2">M</button>
-            <button class="btn-small reset-btn" data-channel="2" title="Reset channel CH 2">Reset</button>
-            <button class="btn-small solo" id="solo-ch2" data-channel="2" title="Solo channel CH 2">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Channel 3 -->
-      <div class="channel-strip" data-channel="3">
-        <div class="label channel-label" id="label-ch3" contenteditable="true">CH 3</div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch3-gain" data-role="gain" data-channel="3" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch3-lowcut" data-role="lowcut" data-channel="3" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch3-comp" data-role="comp" data-channel="3" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="3" title="EQ channel CH 3">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch3-fx1" data-channel="3" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch3-fx2" data-channel="3" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch3-mon1" data-channel="3" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch3-mon2" data-channel="3" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch3" data-channel="3" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch3">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch3" data-channel="3" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch3">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch3" data-channel="3" title="Mute channel CH 3">M</button>
-            <button class="btn-small reset-btn" data-channel="3" title="Reset channel CH 3">Reset</button>
-            <button class="btn-small solo" id="solo-ch3" data-channel="3" title="Solo channel CH 3">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Channel 4 -->
-      <div class="channel-strip" data-channel="4">
-        <div class="label channel-label" id="label-ch4" contenteditable="true">CH 4</div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch4-gain" data-role="gain" data-channel="4" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch4-lowcut" data-role="lowcut" data-channel="4" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch4-comp" data-role="comp" data-channel="4" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="4" title="EQ channel CH 4">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch4-fx1" data-channel="4" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch4-fx2" data-channel="4" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch4-mon1" data-channel="4" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch4-mon2" data-channel="4" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch4" data-channel="4" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch4">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch4" data-channel="4" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch4">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch4" data-channel="4" title="Mute channel CH 4">M</button>
-            <button class="btn-small reset-btn" data-channel="4" title="Reset channel CH 4">Reset</button>
-            <button class="btn-small solo" id="solo-ch4" data-channel="4" title="Solo channel CH 4">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Channel 5 -->
-      <div class="channel-strip" data-channel="5">
-        <div class="label channel-label" id="label-ch5" contenteditable="true">CH 5/6</div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch5-gain" data-role="gain" data-channel="5" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch5-lowcut" data-role="lowcut" data-channel="5" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch5-comp" data-role="comp" data-channel="5" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="5" title="EQ channel CH 5/6">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch5-fx1" data-channel="5" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch5-fx2" data-channel="5" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch5-mon1" data-channel="5" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch5-mon2" data-channel="5" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch5" data-channel="5" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch5">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch5" data-channel="5" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch5">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch5" data-channel="5" title="Mute channel CH 5/6">M</button>
-            <button class="btn-small reset-btn" data-channel="5" title="Reset channel CH 5/6">Reset</button>
-            <button class="btn-small solo" id="solo-ch5" data-channel="5" title="Solo channel CH 5/6">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Channel 6 -->
-      <div class="channel-strip" data-channel="6">
-        <div class="label channel-label" id="label-ch6" contenteditable="true">CH 7/8</div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch6-gain" data-role="gain" data-channel="6" data-max="127" data-value="32">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Gain</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch6-lowcut" data-role="lowcut" data-channel="6" data-max="127" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Low Cut</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-ch6-comp" data-role="comp" data-channel="6" data-max="100" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">Comp</div>
-          </div>
-          <button class="btn-small eq-btn" data-eq-channel="6" title="EQ channel CH 7/8">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch6-fx1" data-channel="6" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch6-fx2" data-channel="6" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch6-mon1" data-channel="6" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch6-mon2" data-channel="6" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch6" data-channel="6" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch6">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch6" data-channel="6" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch6">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch6" data-channel="6" title="Mute channel CH 7/8">M</button>
-            <button class="btn-small reset-btn" data-channel="6" title="Reset channel CH 7/8">Reset</button>
-            <button class="btn-small solo" id="solo-ch6" data-channel="6" title="Solo channel CH 7/8">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Channel 7 (USB / BT) -->
-      <div class="channel-strip" data-channel="7">
-        <div class="label channel-label" id="label-ch7" contenteditable="true">USB / BT</div>
-        <div class="section-sep"></div>
-        <div class="channel-input-controls">
-          <button class="btn-small eq-btn" data-eq-channel="7" title="EQ channel USB / BT">EQ</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch7-fx1" data-channel="7" data-send="fx1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX1</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch7-fx2" data-channel="7" data-send="fx2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">FX2</div></div>
-          <div class="knob-wrap"><div class="knob send-knob" id="knob-ch7-mon1" data-channel="7" data-send="mon1" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON1</div></div>
-          <div class="knob-wrap mon2-send-wrap"><div class="knob send-knob" id="knob-ch7-mon2" data-channel="7" data-send="mon2" data-value="0"><div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div></div><div class="knob-label">MON2</div></div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input class="fader" id="fader-ch7" data-channel="7" type="range" min="0" max="127" value="100">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-ch7">Lvl: +0.0 dB</div>
-          <div class="pan-wrapper">
-            <input class="pan" id="pan-ch7" data-channel="7" type="range" min="0" max="127" value="64">
-            <div class="pan-readout" id="panval-ch7">Pan: C</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="channel-controls">
-          <div class="channel-buttons">
-            <button class="btn-small mute" id="mute-ch7" data-channel="7" title="Mute channel USB / BT">M</button>
-            <button class="btn-small reset-btn" data-channel="7" title="Reset channel USB / BT">Reset</button>
-            <button class="btn-small solo" id="solo-ch7" data-channel="7" title="Solo channel USB / BT">S</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- FX 1/2 Bus Pair -->
-      <div class="channel-strip bus-strip fx-pair" id="fx-pair-strip">
-        <div class="label" id="label-fx-pair">FX 1/2</div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-fx1-limiter" data-role="fx1-limiter" data-channel="11" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">FX1 LIM</div>
-          </div>
-          <div class="knob-wrap">
-            <div class="knob" id="knob-fx2-limiter" data-role="fx2-limiter" data-channel="12" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">FX2 LIM</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="bus-faders two-cols">
-          <div class="bus-fader-col">
-            <div class="v-fader">
-              <input class="bus-fader" id="fader-fx1" data-bus="fx" data-midi-channel="11" type="range" min="0" max="127" value="110">
-            </div>
-            <div class="level-readout" id="lvl-fx1">+6 dB</div>
-          </div>
-          <div class="bus-fader-col">
-            <div class="v-fader">
-              <input class="bus-fader" id="fader-fx2" data-bus="fx" data-midi-channel="12" type="range" min="0" max="127" value="110">
-            </div>
-            <div class="level-readout" id="lvl-fx2">+6 dB</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- MON 1/2 Bus Pair with Stereo Link -->
-      <div class="channel-strip bus-strip mon-pair" id="mon-pair-strip">
-        <div class="label" id="label-mon-pair">MON 1/2</div>
-        <div class="section-sep"></div>
-        <div class="stereo-link-section">
-          <button type="button" id="stereoLinkBtn" class="btn-small" title="Link MON1 and MON2 (hide MON2 controls)">Stereo Link</button>
-        </div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-mon1-limiter" data-role="mon1-limiter" data-channel="9" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">MON1 LIM</div>
-          </div>
-          <div class="knob-wrap mon2-limiter-wrap">
-            <div class="knob" id="knob-mon2-limiter" data-role="mon2-limiter" data-channel="10" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">MON2 LIM</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="bus-faders two-cols">
-          <div class="bus-fader-col">
-            <div class="v-fader">
-              <input class="bus-fader" id="fader-mon1" data-bus="mon" data-midi-channel="9" type="range" min="0" max="127" value="110">
-            </div>
-            <div class="level-readout" id="lvl-mon1">+6 dB</div>
-          </div>
-          <div class="bus-fader-col mon2-fader-col">
-            <div class="v-fader">
-              <input class="bus-fader" id="fader-mon2" data-bus="mon" data-midi-channel="10" type="range" min="0" max="127" value="110">
-            </div>
-            <div class="level-readout" id="lvl-mon2">+6 dB</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Master (right-most) -->
-      <div class="channel-strip master" id="master-strip">
-        <div class="label" id="label-master">MASTER</div>
-        <div class="section-sep"></div>
-        <div class="send-knobs">
-          <div class="knob-wrap">
-            <div class="knob" id="knob-master-limiter" data-role="master-limiter" data-value="0">
-              <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-            </div><div class="knob-label">LIM</div>
-          </div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="fader-zone master-fader-zone">
-          <div class="fader-wrapper">
-            <div class="v-fader">
-              <input id="fader-master" type="range" min="0" max="127" value="110">
-            </div>
-          </div>
-          <div class="level-readout" id="lvl-master">Lvl: +6.9 dB</div>
-        </div>
-        <div class="section-sep"></div>
-        <div class="balance-wrapper">
-          <input id="balance-master" type="range" min="0" max="127" value="64">
-            <div class="balance-readout" id="bal-master">Bal: C</div>
-        </div>
-      </div>
-
-    </main>
-  </div>
-
-  <div class="tab-content" id="tab-scene">
-    <fieldset>
-      <legend>Scene & Options</legend>
-      <div class="inline">
-        <button id="saveSceneBtn" class="primary">Save</button>
-        <button id="loadSceneBtn">Load</button>
-        <button id="clearSceneBtn">Clear</button>
-      </div>
-      <label class="inline opt">
-        <input type="checkbox" id="exclusiveSolo"> Exclusive Solo
-      </label>
-      <label class="inline opt">
-        <input type="checkbox" id="logTaper"> Log Fader Taper (Outbound)
-      </label>
-      <div class="notice">
-        Stereo Link (MON 1/2) hides MON2 controls & sends. 48V buttons: Click and hold (&gt;2s) to activate, single click to deactivate.
-      </div>
-    </fieldset>
-
-    <fieldset class="snapshots">
-      <legend>Snapshots</legend>
-      <div id="snapshotButtons">
-        <button class="btn-small" data-snapshot="1">SN 1</button><button class="btn-small" data-snapshot="2">SN 2</button>
-        <button class="btn-small" data-snapshot="3">SN 3</button><button class="btn-small" data-snapshot="4">SN 4</button>
-        <button class="btn-small" data-snapshot="5">SN 5</button><button class="btn-small" data-snapshot="6">SN 6</button>
-        <button class="btn-small" data-snapshot="7">SN 7</button><button class="btn-small" data-snapshot="8">SN 8</button>
-        <button class="btn-small" data-snapshot="9">SN 9</button><button class="btn-small" data-snapshot="10">SN 10</button>
-        <button class="btn-small" data-snapshot="11">SN 11</button><button class="btn-small" data-snapshot="12">SN 12</button>
-        <button class="btn-small" data-snapshot="13">SN 13</button><button class="btn-small" data-snapshot="14">SN 14</button>
-        <button class="btn-small" data-snapshot="15">SN 15</button><button class="btn-small" data-snapshot="16">SN 16</button>
-      </div>
-    </fieldset>
-  </div>
-
-  <div class="tab-content" id="tab-fx">
-    <fieldset class="fx-block">
-      <legend>FX 1</legend>
-      <div class="inline" style="flex-wrap:wrap;">
-        <label class="small-col">Preset
-          <select id="fx1Preset">
-            <option value="1">1. Ambience</option>
-            <option value="2">2. Perc. Reverb 1</option>
-            <option value="3">3. Perc. Reverb 2</option>
-            <option value="4">4. Guitar Reverb 1</option>
-            <option value="5">5. Guitar Reverb 2</option>
-            <option value="6">6. Chamber</option>
-            <option value="7">7. Room</option>
-            <option value="8">8. Concert</option>
-            <option value="9">9. Church</option>
-            <option value="10">10. Cathedral</option>
-            <option value="11">11. Temple</option>
-            <option value="12">12. Stadium</option>
-            <option value="13">13. Flanger</option>
-            <option value="14">14. Soft Chorus</option>
-            <option value="15">15. Warm Chorus</option>
-            <option value="16">16. Deep Chorus</option>
-          </select>
-        </label>
-      </div>
-      <div class="inline knob-row">
-        <div class="knob-wrap">
-          <div class="knob" id="knob-fx1-param1" data-role="fx1-param1" data-value="0">
-            <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-          </div>
-          <div class="knob-label">Param 1</div>
-        </div>
-      </div>
-      <div class="radio-group">
-        <span class="radio-label">Param 2:</span>
-        <label><input type="radio" name="fx1-param2" value="0" checked> Value A</label>
-        <label><input type="radio" name="fx1-param2" value="127"> Value B</label>
-      </div>
-    </fieldset>
-
-    <fieldset class="fx-block">
-      <legend>FX 2</legend>
-      <div class="inline" style="flex-wrap:wrap;">
-        <label class="small-col">Preset
-          <select id="fx2Preset">
-            <option value="1">1. Delay 1/1</option>
-            <option value="2">2. Delay 1/2</option>
-            <option value="3">3. Delay 1/3</option>
-            <option value="4">4. Delay 2/1</option>
-            <option value="5">5. Echo 1/1</option>
-            <option value="6">6. Echo 1/2</option>
-            <option value="7">7. Echo 1/3</option>
-            <option value="8">8. Echo 2/1</option>
-            <option value="9">9. Wide Echo</option>
-            <option value="10">10. Ping Pong</option>
-            <option value="11">11. Ping Pong 1/3</option>
-            <option value="12">12. Ping Pong R&gt;L</option>
-            <option value="13">13. Flanger</option>
-            <option value="14">14. Soft Chorus</option>
-            <option value="15">15. Warm Chorus</option>
-            <option value="16">16. Deep Chorus</option>
-          </select>
-        </label>
-        <button id="tapTempoBtn" title="Tap Tempo (Note placeholder)">Tap</button>
-      </div>
-      <div class="inline knob-row">
-        <div class="knob-wrap">
-          <div class="knob" id="knob-fx2-param1" data-role="fx2-param1" data-value="0">
-            <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-          </div>
-          <div class="knob-label">Param 1</div>
-        </div>
-      </div>
-      <div class="radio-group">
-        <span class="radio-label">Param 2:</span>
-        <label><input type="radio" name="fx2-param2" value="0" checked> Value A</label>
-        <label><input type="radio" name="fx2-param2" value="127"> Value B</label>
-      </div>
-    </fieldset>
-  </div>
-</section>
-
-<!-- Shared EQ Dialog -->
-<dialog id="eqDialog">
-  <form method="dialog" class="eq-form">
-    <div class="eq-header">
-      <span id="eqDialogTitle">EQ</span>
-      <button type="button" id="eqCloseBtn" class="btn-small">X</button>
-    </div>
-    <div class="eq-body">
-      <div class="knob-wrap">
-        <div class="knob eq-knob" id="eq-low" data-role="eq-low" data-max="127" data-value="64">
-          <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-        </div><div class="knob-label">Low (100 Hz)</div>
-      </div>
-      <div class="knob-wrap">
-        <div class="knob eq-knob" id="eq-lowmid" data-role="eq-lowmid" data-max="127" data-value="64">
-          <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-        </div><div class="knob-label">Low Mid (500 Hz)</div>
-      </div>
-      <div class="knob-wrap">
-        <div class="knob eq-knob" id="eq-himid" data-role="eq-himid" data-max="127" data-value="64">
-          <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-        </div><div class="knob-label">Hi Mid (2000 Hz)</div>
-      </div>
-      <div class="knob-wrap">
-        <div class="knob eq-knob" id="eq-hi" data-role="eq-hi" data-max="127" data-value="64">
-          <div class="dial-fill"></div><div class="dial-hole"></div><div class="kv"></div>
-        </div><div class="knob-label">Hi (12 kHz)</div>
+      <div>
+        <button class="btn" id="hideBtn" onclick="toggleHiddenMode()">Ocultar canales</button>
+        <button class="btn primary" onclick="ezGain()">EZ-GAIN</button>
       </div>
     </div>
-    <div class="eq-footer">
-      <button type="button" id="eqResetBtn" class="btn-small">Flat</button>
-      <button type="button" id="eqCloseBtn2" class="btn-small primary">Close</button>
-    </div>
-  </form>
-</dialog>
+    <div id="mixer"></div>
+  </section>
 
-<script src="flow8.js"></script>
+  <section class="view" id="view-stage">
+    <div class="toolbar">
+      <div><h2>Stage View</h2><div class="sub">Arrastra cada músico · Doble click = Mute / Unmute</div></div>
+      <button class="btn" onclick="resetStage()">Restablecer</button>
+    </div>
+    <div id="stage"></div>
+  </section>
+
+  <section class="view" id="view-fx">
+    <div class="toolbar">
+      <div><h2>Effects</h2><div class="sub">FX 1 reverb · FX 2 delay · conectados por canal</div></div>
+      <div>
+        <button class="btn warn" onclick="tapTempo()">TAP TEMPO</button>
+        <button class="btn danger" id="fxMuteBtn" onclick="toggleFxMute()">FX MUTE</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><h2>FX 1</h2><span class="value" id="fx1Name">Hall Reverb</span></div>
+        <label>Parámetro / tamaño de reverb</label>
+        <input type="range" min="0" max="100" value="45" id="fx1Param"
+          oninput="document.getElementById('fx1ParamVal').textContent=this.value+'%';updateFxAudio()">
+        <span class="value" id="fx1ParamVal">45%</span>
+        <div id="fx1List"></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>FX 2</h2><span class="value" id="fx2Name">Stereo Delay</span></div>
+        <label>Tempo del delay</label>
+        <input type="range" min="40" max="240" value="120" id="tempo"
+          oninput="document.getElementById('tempoVal').textContent=this.value+' BPM';updateFxAudio()">
+        <span class="value" id="tempoVal">120 BPM</span>
+        <div id="fx2List"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:13px">
+      <div class="row">
+        <div><h2>Envíos FX por canal</h2>
+        <div class="sub">Cuánto efecto recibe cada canal. Es lo mismo que las capas FX 1 y FX 2 del Mixer.</div></div>
+        <button class="btn primary" id="micFxBtn" onclick="startMicFx()">🎤 Probar con micrófono</button>
+      </div>
+      <div id="fxChannelSends" style="margin-top:13px"></div>
+      <p class="sub" style="margin-top:11px">El micrófono de la computadora entra como MIC 1. Usa audífonos.</p>
+    </div>
+  </section>
+
+  <section class="view" id="view-snapshots">
+    <div class="toolbar">
+      <div><h2>Snapshots</h2><div class="sub">Guarda canales, monitores, FX y MAIN</div></div>
+      <button class="btn primary" onclick="saveSnapshot()">＋ Guardar snapshot</button>
+    </div>
+    <div class="card"><label>Alcance al cargar</label>
+      <div class="row" style="flex-wrap:wrap;margin-top:10px" id="recallScope"></div>
+    </div>
+    <div id="snapshotList" style="margin-top:13px"></div>
+  </section>
+
+  <section class="view" id="view-menu">
+    <div class="toolbar">
+      <div><h2>Menu</h2><div class="sub">Bluetooth, salidas, routing y USB</div></div>
+      <button class="btn primary" onclick="openWizard()">Assisted Setup</button>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Bluetooth · FLOW 8</h2>
+        <p class="sub" id="btMenuState">Sin conectar.</p>
+        <div class="row" style="margin-top:14px;flex-wrap:wrap">
+          <button class="btn primary" onclick="connectBluetooth()">Buscar y conectar</button>
+          <button class="btn danger" onclick="disconnectBluetooth()">Desconectar</button>
+        </div>
+      </div>
+      <div class="card"><h2>Routing USB</h2>
+        <label>Modo USB</label>
+        <select onchange="toast('USB: '+this.value)"><option>Recording · 10 x 4</option><option>Streaming · Main Mix</option><option>Streaming · Game + Chat</option></select>
+        <label style="display:block;margin-top:14px">Fuente 7/8</label>
+        <select onchange="toast('Fuente: '+this.value)"><option>Line In 7/8</option><option>Bluetooth</option><option>USB Playback</option></select>
+        <div class="row" style="margin-top:15px"><div><b>Monitor post-fader</b><div class="sub">MON sigue el fader de MAIN</div></div>
+        <button class="toggle" onclick="togglePostFader(this)">OFF</button></div>
+      </div>
+      <div class="card"><h2>MAIN OUT</h2><p class="sub">EQ de 9 bandas, limitador y balance.</p>
+        <button class="btn primary" style="margin-top:12px" onclick="openMaster('main')">Editar MAIN</button></div>
+      <div class="card"><h2>MONITOR OUT</h2><p class="sub">MON 1 y MON 2 por separado.</p>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap">
+          <button class="btn warn" onclick="openMaster('mon1')">Editar MON 1</button>
+          <button class="btn warn" onclick="openMaster('mon2')">Editar MON 2</button>
+        </div>
+      </div>
+      <div class="card"><h2>Footswitch</h2><label>Función</label>
+        <select onchange="toast('Footswitch: '+this.value)"><option>FX Mute / Tap Tempo</option><option>Snapshot anterior / siguiente</option><option>Preset FX anterior / siguiente</option></select></div>
+      <div class="card"><h2>Phantom Power</h2>
+        <div class="row" style="margin-top:13px"><b>48V Mic 1</b><button class="toggle" id="phantom1" onclick="togglePhantom(0)">OFF</button></div>
+        <div class="row" style="margin-top:13px"><b>48V Mic 2</b><button class="toggle" id="phantom2" onclick="togglePhantom(1)">OFF</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomNav">
+  <button class="active" data-view="mixer" onclick="showView('mixer')"><span>🎚️</span>Mixer</button>
+  <button data-view="stage" onclick="showView('stage')"><span>🎤</span>Stage</button>
+  <button data-view="fx" onclick="showView('fx')"><span>✨</span>Effects</button>
+  <button data-view="snapshots" onclick="showView('snapshots')"><span>📸</span>Snapshots</button>
+  <button data-view="menu" onclick="showView('menu')"><span>☰</span>Menu</button>
+</nav>
+
+<div class="sheetWrap" id="btSheet"><div class="sheet">
+  <div class="sheetHead"><div><h2>ᛒ Conectar FLOW 8</h2><div class="sub">Bluetooth LE · Web Bluetooth</div></div>
+  <button class="iconBtn" onclick="closeSheet('btSheet')">✕</button></div>
+  <div class="card"><b>Antes de conectar</b>
+    <p class="sub" style="line-height:1.6">1. Enciende la FLOW 8 y activa Bluetooth.<br>2. Cierra la app oficial.<br>3. Abre esta página en Chrome por HTTPS o localhost.<br>4. Busca y elige tu FLOW 8.</p>
+    <div class="row" style="flex-wrap:wrap;margin-top:14px">
+      <button class="btn primary" onclick="connectBluetooth()">Buscar FLOW 8</button>
+      <button class="btn" onclick="connectBluetooth(true)">Buscar cualquier dispositivo</button>
+      <button class="btn danger" onclick="disconnectBluetooth()">Desconectar</button>
+    </div>
+  </div>
+  <h2 style="margin:16px 0 9px">Registro</h2><div class="log" id="btLog">Listo para buscar.</div>
+  <p class="sub" style="margin-top:11px">Behringer no publica el protocolo de control; esta conexión descubre los servicios GATT.</p>
+</div></div>
+
+<div class="sheetWrap" id="channelSheet"><div class="sheet">
+  <div class="sheetHead"><div><h2 id="editTitle">Mic 1</h2><div class="sub" id="editSub">Input 1</div></div>
+  <button class="iconBtn" onclick="closeSheet('channelSheet')">✕</button></div>
+  <div id="channelEditor"></div>
+</div></div>
+
+<div class="sheetWrap" id="masterSheet"><div class="sheet">
+  <div class="sheetHead"><div><h2 id="masterTitle">MAIN</h2><div class="sub" id="masterSub">Salida principal</div></div>
+  <button class="iconBtn" onclick="closeSheet('masterSheet')">✕</button></div>
+  <div id="masterEditor"></div>
+</div></div>
+
+<div class="sheetWrap" id="wizardSheet"><div class="sheet">
+  <div class="sheetHead"><div><h2>Assisted Setup</h2><div class="sub">Configuración guiada</div></div>
+  <button class="iconBtn" onclick="closeSheet('wizardSheet')">✕</button></div>
+  <div class="wizardStep active" id="wiz1"><h2>¿Qué vas a conectar?</h2>
+    <div class="choiceGrid">
+      <button class="choice" onclick="wizardSource('Voz','MIC 1','Micrófono XLR a la entrada 1.')"><span>🎤</span>Voz</button>
+      <button class="choice" onclick="wizardSource('Instrumento','LINE 3','Instrumento a la entrada 3.')"><span>🎸</span>Canal 3</button>
+      <button class="choice" onclick="wizardSource('Instrumento','LINE 4','Instrumento a la entrada 4.')"><span>🎸</span>Canal 4</button>
+      <button class="choice" onclick="wizardSource('Teclado','LINE 5/6','Salidas L/R a 5/6.')"><span>🎹</span>Teclado 5/6</button>
+      <button class="choice" onclick="wizardSource('DJ / Línea','LINE 7/8','DJ o reproductor a 7/8.')"><span>🎛️</span>DJ 7/8</button>
+      <button class="choice" onclick="wizardSource('Bluetooth','BT / AUX','Empareja el teléfono por Bluetooth.')"><span>📱</span>Bluetooth</button>
+    </div>
+  </div>
+  <div class="wizardStep" id="wiz2"><h2 id="wizTitle">Voz</h2>
+    <p class="sub" id="wizText" style="font-size:16px;line-height:1.55"></p>
+    <div class="card" style="margin-top:15px"><b>Preset recomendado</b><div class="sub">EQ, compresor, low-cut y reverb ajustados.</div></div>
+    <div class="row" style="margin-top:17px"><button class="btn" onclick="wizardBack()">Atrás</button>
+    <button class="btn primary" onclick="wizardApply()">Aplicar + EZ-GAIN</button></div>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const layers=[
+  {id:'main',name:'MAIN',title:'MAIN MIX',cls:'',sub:'Click en el canal o en ⚙️ Configurar para abrir Gain, Low-Cut, EQ y compresor.'},
+  {id:'mon1',name:'MON 1',title:'MONITOR 1 MIX',cls:'mon',sub:'Mezcla independiente para Monitor 1: cada canal por separado.'},
+  {id:'mon2',name:'MON 2',title:'MONITOR 2 MIX',cls:'mon',sub:'Mezcla independiente para Monitor 2: no afecta a Monitor 1 ni a MAIN.'},
+  {id:'fx1',name:'FX 1',title:'FX 1 SENDS',cls:'fx',sub:'Cuánto de cada canal se manda a la reverb FX 1.'},
+  {id:'fx2',name:'FX 2',title:'FX 2 SENDS',cls:'fx',sub:'Cuánto de cada canal se manda al delay FX 2.'}
+];
+let currentLayer='main',hideMode=false,wizardChannel='MIC 1',postFader=false;
+
+const defaults=[
+  {icon:'🎤',name:'MIC 1',num:'INPUT 1',color:'#ef4444',gain:32,pan:0,phantom:false,lowCut:true,mute:false,solo:false,comp:35,hidden:false,x:15,y:52,eq:[2,-1,4,3],levels:{main:53,mon1:58,mon2:20,fx1:42,fx2:12}},
+  {icon:'🎤',name:'MIC 2',num:'INPUT 2',color:'#f97316',gain:29,pan:-10,phantom:false,lowCut:true,mute:false,solo:false,comp:28,hidden:false,x:28,y:44,eq:[1,0,3,2],levels:{main:48,mon1:35,mon2:55,fx1:36,fx2:10}},
+  {icon:'🎸',name:'LINE 3',num:'INPUT 3',color:'#eab308',gain:22,pan:-25,phantom:false,lowCut:false,mute:false,solo:false,comp:20,hidden:false,x:41,y:54,eq:[-2,2,3,1],levels:{main:37,mon1:48,mon2:26,fx1:16,fx2:22}},
+  {icon:'🎸',name:'LINE 4',num:'INPUT 4',color:'#84cc16',gain:21,pan:25,phantom:false,lowCut:false,mute:false,solo:false,comp:20,hidden:false,x:54,y:46,eq:[-1,2,2,2],levels:{main:35,mon1:24,mon2:50,fx1:14,fx2:20}},
+  {icon:'🎹',name:'LINE 5/6',num:'INPUT 5/6 ST',color:'#22c55e',gain:17,pan:0,phantom:false,lowCut:false,mute:false,solo:false,comp:14,hidden:false,x:67,y:54,eq:[3,0,1,3],levels:{main:28,mon1:40,mon2:38,fx1:10,fx2:8}},
+  {icon:'🎛️',name:'LINE 7/8',num:'INPUT 7/8 ST',color:'#14b8a6',gain:15,pan:0,phantom:false,lowCut:false,mute:false,solo:false,comp:16,hidden:false,x:80,y:46,eq:[3,0,2,2],levels:{main:25,mon1:36,mon2:34,fx1:8,fx2:6}},
+  {icon:'💻',name:'USB',num:'USB 1/2',color:'#06b6d4',gain:24,pan:0,phantom:false,lowCut:false,mute:false,solo:false,comp:8,hidden:false,x:52,y:72,eq:[1,0,1,1],levels:{main:40,mon1:30,mon2:28,fx1:0,fx2:0}},
+  {icon:'📱',name:'BT / AUX',num:'BLUETOOTH',color:'#3b82f6',gain:24,pan:0,phantom:false,lowCut:false,mute:false,solo:false,comp:8,hidden:false,x:14,y:72,eq:[2,0,1,2],levels:{main:40,mon1:18,mon2:15,fx1:0,fx2:0}},
+  {icon:'🎧',name:'PHONES',num:'PHONES',color:'#a855f7',gain:24,pan:0,phantom:false,lowCut:false,mute:false,solo:false,comp:0,hidden:false,x:88,y:70,eq:[0,0,0,0],levels:{main:40,mon1:62,mon2:40,fx1:0,fx2:0}}
+];
+let channels=structuredClone(defaults);
+
+let masters={
+  main:{name:'MAIN',icon:'🔊',color:'#38bdf8',level:80,balance:0,mute:false,limiter:true,eq9:[0,0,0,0,0,0,0,0,0]},
+  mon1:{name:'MON 1',icon:'🔈',color:'#f97316',level:72,balance:0,mute:false,limiter:true,eq9:[0,0,0,0,0,0,0,0,0]},
+  mon2:{name:'MON 2',icon:'🔈',color:'#fb923c',level:68,balance:0,mute:false,limiter:true,eq9:[0,0,0,0,0,0,0,0,0]},
+  fx1:{name:'FX 1 RTN',icon:'✨',color:'#8b5cf6',level:65,balance:0,mute:false,limiter:false,eq9:[0,0,0,0,0,0,0,0,0]},
+  fx2:{name:'FX 2 RTN',icon:'✨',color:'#a78bfa',level:60,balance:0,mute:false,limiter:false,eq9:[0,0,0,0,0,0,0,0,0]}
+};
+
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),2300)}
+function panText(p){return p===0?'CENTER':p<0?'L '+Math.abs(p):'R '+p}
+function closeSheet(id){$(id).classList.remove('open')}
+document.querySelectorAll('.sheetWrap').forEach(w=>w.addEventListener('click',e=>{if(e.target===w)w.classList.remove('open')}));
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('view-'+name).classList.add('active');
+  document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  if(name==='stage')renderStage();
+  if(name==='fx')renderFxChannelSends();
+  scrollTo({top:0,behavior:'smooth'});
+}
+
+function gainToFader(gain){return Math.round(gain/60*100)}
+function faderToGain(fader){return Math.round(fader*60/100)}
+function gainFactor(ch){return Math.pow(10,(ch.gain-24)/40)}
+function faderDb(v){return v<=1?-60:(v-75)/2.5}
+function effectiveLevel(ch,layer=currentLayer){
+  if(ch.mute||masters[layer].mute)return 0;
+  let send=ch.levels[layer];
+  if(postFader&&(layer==='mon1'||layer==='mon2'))send=send*(ch.levels.main/75);
+  return Math.max(0,Math.min(115,send*gainFactor(ch)*(masters[layer].level/80)));
+}
+function effectiveDb(ch,layer=currentLayer){
+  const v=effectiveLevel(ch,layer);
+  if(v<=1)return '-∞ dB';
+  const n=faderDb(Math.min(100,v));
+  return (n>0?'+':'')+n.toFixed(1)+' dB';
+}
+function syncGainKnob(ch,i){
+  const knob=$('gainKnob'+i),label=$('gainLabel'+i);
+  if(knob)knob.style.transform=`rotate(${-135+(ch.gain/60)*270}deg)`;
+  if(label)label.textContent=ch.gain+' dB';
+}
+function syncFaderBar(ch,i){
+  const fader=$('fader'+i);
+  if(fader)fader.value=ch.levels[currentLayer];
+}
+function updateStripLevel(i){
+  const ch=channels[i];
+  if($('db'+i))$('db'+i).textContent=effectiveDb(ch);
+  if($('eff'+i))$('eff'+i).textContent='Gain '+ch.gain+' dB ⇄ Fader '+ch.levels[currentLayer];
+}
+
+/* BLUETOOTH */
+let btDevice=null,btServer=null;
+function btLog(m){const l=$('btLog');l.textContent+=`\n[${new Date().toLocaleTimeString()}] ${m}`;l.scrollTop=l.scrollHeight}
+function openBluetooth(){
+  $('btSheet').classList.add('open');
+  if(!navigator.bluetooth)btLog('Web Bluetooth no disponible. Usa Chrome por HTTPS o localhost.');
+}
+function setBtUI(on,name='FLOW 8',state='Sin conectar'){
+  $('btDot').classList.toggle('on',on);$('btName').textContent=name;$('btState').textContent=state;
+  $('btMenuState').textContent=on?`Conectado a ${name}`:'Sin conectar.';
+  $('btBtn').textContent=on?'ᛒ '+name:'ᛒ Conectar FLOW 8';
+  $('btBtn').classList.toggle('connected',on);
+}
+async function connectBluetooth(any=false){
+  openBluetooth();
+  if(!navigator.bluetooth){toast('Bluetooth no disponible');return}
+  if(!window.isSecureContext){btLog('Abre la página por HTTPS o localhost.');return}
+  try{
+    btLog(any?'Buscando cualquier dispositivo BLE…':'Buscando FLOW 8…');
+    btDevice=await navigator.bluetooth.requestDevice(any
+      ?{acceptAllDevices:true,optionalServices:['generic_access','generic_attribute','device_information','battery_service']}
+      :{filters:[{namePrefix:'FLOW'},{namePrefix:'Flow'},{namePrefix:'Behringer'}],
+        optionalServices:['generic_access','generic_attribute','device_information','battery_service']});
+    btLog('Seleccionado: '+(btDevice.name||'Sin nombre'));
+    btDevice.addEventListener('gattserverdisconnected',()=>{setBtUI(false,'FLOW 8','Desconectado');btLog('Desconectado.')});
+    btServer=await btDevice.gatt.connect();
+    setBtUI(true,btDevice.name||'FLOW 8','Conectado por Bluetooth LE');
+    btLog('Conectado por GATT.');toast('Conectado a '+(btDevice.name||'FLOW 8'));
+    try{
+      const services=await btServer.getPrimaryServices();
+      btLog('Servicios GATT: '+services.length);
+      for(const s of services){
+        btLog('• '+s.uuid);
+        try{
+          const chars=await s.getCharacteristics();
+          chars.forEach(c=>btLog('  - '+c.uuid));
+        }catch(e){btLog('  Sin acceso a características.')}
+      }
+    }catch(e){btLog('No se pudieron enumerar servicios: '+e.message)}
+  }catch(e){
+    btLog('Error: '+e.name+' · '+e.message);setBtUI(false);
+  }
+}
+function disconnectBluetooth(){
+  if(btDevice?.gatt?.connected)btDevice.gatt.disconnect();
+  else toast('No hay conexión Bluetooth');
+  setBtUI(false);
+}
+
+/* CAPAS */
+function renderLayers(){
+  const box=$('layers');box.innerHTML='';
+  layers.forEach(l=>{
+    const b=document.createElement('button');
+    b.className='layer '+l.cls+(currentLayer===l.id?' active':'');
+    b.textContent=l.name;
+    b.onclick=()=>setLayer(l.id);
+    box.appendChild(b);
+  });
+}
+function setLayer(id){
+  currentLayer=id;
+  const l=layers.find(x=>x.id===id);
+  $('layerTitle').textContent=l.title;
+  $('layerSub').textContent=l.sub;
+  renderLayers();renderMixer();showView('mixer');
+}
+
+/* PERILLAS */
+function makeKnob(ch,i,type){
+  const wrap=document.createElement('div');wrap.className='knobWrap';
+  const val=type==='gain'?ch.gain:ch.pan;
+  const angle=type==='gain'?-135+(val/60)*270:-135+((val+50)/100)*270;
+  wrap.innerHTML=`
+    <div class="knob" ${type==='gain'?`id="gainKnob${i}"`:''} style="transform:rotate(${angle}deg)"></div>
+    ${type.toUpperCase()}
+    <div class="knobVal" ${type==='gain'?`id="gainLabel${i}"`:''}>${type==='gain'?ch.gain+' dB':panText(ch.pan)}</div>`;
+  const knob=wrap.querySelector('.knob'),label=wrap.querySelector('.knobVal');
+
+  knob.onpointerdown=e=>{
+    e.stopPropagation();
+    knob.setPointerCapture(e.pointerId);
+    const startY=e.clientY,start=type==='gain'?ch.gain:ch.pan;
+    const move=ev=>{
+      const delta=(startY-ev.clientY)*(type==='gain'?.35:.8);
+      if(type==='gain'){
+        ch.gain=Math.max(0,Math.min(60,Math.round(start+delta)));
+        ch.levels[currentLayer]=gainToFader(ch.gain);
+        syncFaderBar(ch,i);
+        syncGainKnob(ch,i);
+      }else{
+        ch.pan=Math.max(-50,Math.min(50,Math.round(start+delta)));
+        knob.style.transform=`rotate(${-135+((ch.pan+50)/100)*270}deg)`;
+        label.textContent=panText(ch.pan);
+      }
+      updateStripLevel(i);
+      updateFxAudio();
+    };
+    const up=()=>{
+      knob.removeEventListener('pointermove',move);
+      knob.removeEventListener('pointerup',up);
+    };
+    knob.addEventListener('pointermove',move);
+    knob.addEventListener('pointerup',up);
+  };
+  knob.onclick=e=>e.stopPropagation();
+  return wrap;
+}
+
+/* MIXER */
+function renderMixer(){
+  const mixer=$('mixer');mixer.innerHTML='';
+  channels.forEach((ch,i)=>{
+    if(ch.hidden&&!hideMode)return;
+    const strip=document.createElement('article');
+    strip.className='strip';strip.style.setProperty('--c',ch.color);
+    strip.style.opacity=ch.hidden?.38:1;
+    strip.innerHTML=`
+      <div class="stripHead" title="Click para configurar ${ch.name}">
+        <div class="chIcon">${ch.icon}</div>
+        <div class="chName">${ch.name}</div>
+        <div class="chNum">${ch.num}</div>
+      </div>
+      <div class="knobs"></div>
+      <div class="muteFlag">${ch.mute?'MUTED':ch.solo?'SOLO':''}</div>
+      <div class="faderArea">
+        <div class="meter"><div class="meterFill" id="meter${i}"></div></div>
+        <input class="fader" id="fader${i}" type="range" min="0" max="100" value="${ch.levels[currentLayer]}">
+      </div>
+      <div class="db" id="db${i}">${effectiveDb(ch)}</div>
+      <div class="eff" id="eff${i}">Gain ${ch.gain} dB ⇄ Fader ${ch.levels[currentLayer]}</div>
+      <button class="configBtn">⚙️ Configurar</button>
+      <div class="msBtns">
+        <button class="${ch.mute?'muteOn':''}">Mute</button>
+        <button class="${ch.solo?'soloOn':''}">Solo</button>
+      </div>`;
+
+    strip.querySelector('.knobs').append(makeKnob(ch,i,'gain'),makeKnob(ch,i,'pan'));
+
+    const openThisChannel=()=>{
+      if(hideMode){
+        ch.hidden=!ch.hidden;renderMixer();
+        toast(ch.hidden?'Oculto: '+ch.name:'Visible: '+ch.name);
+      }else openChannel(i);
+    };
+
+    /* Click en icono, nombre o cualquier parte libre del canal */
+    strip.onclick=e=>{
+      if(e.target.closest('input,button,.knob'))return;
+      openThisChannel();
+    };
+
+    /* Botón visible de configuración */
+    strip.querySelector('.configBtn').onclick=e=>{
+      e.stopPropagation();
+      openChannel(i);
+    };
+
+    strip.querySelector('.fader').onclick=e=>e.stopPropagation();
+    strip.querySelector('.fader').oninput=e=>{
+      ch.levels[currentLayer]=+e.target.value;
+      ch.gain=faderToGain(ch.levels[currentLayer]);
+      syncGainKnob(ch,i);
+      updateStripLevel(i);
+      updateFxAudio();
+      if(currentLayer==='fx1'||currentLayer==='fx2')renderFxChannelSends();
+    };
+
+    const [mb,sb]=strip.querySelectorAll('.msBtns button');
+    mb.onclick=e=>{e.stopPropagation();ch.mute=!ch.mute;renderMixer();updateFxAudio()};
+    sb.onclick=e=>{e.stopPropagation();ch.solo=!ch.solo;renderMixer()};
+    mixer.appendChild(strip);
+  });
+
+  const m=masters[currentLayer];
+  const master=document.createElement('article');
+  master.className='strip master';master.style.setProperty('--c',m.color);
+  master.innerHTML=`
+    <div class="stripHead"><div class="chIcon">${m.icon}</div>
+      <div class="chName">${m.name}</div><div class="chNum">${currentLayer==='main'?'MASTER OUT':'MASTER '+m.name}</div></div>
+    <div class="knobs"><div class="knobWrap"><div class="knob" id="masterKnob"></div>BALANCE
+      <div class="knobVal" id="masterBalVal">${panText(m.balance)}</div></div></div>
+    <div class="muteFlag">${m.mute?'MUTED':''}</div>
+    <div class="faderArea">
+      <div class="meter"><div class="meterFill" id="meterMaster"></div></div>
+      <input class="fader" type="range" min="0" max="100" value="${m.level}">
+    </div>
+    <div class="db" id="masterDb">${faderDb(m.level).toFixed(1)} dB</div>
+    <div class="eff">Controla todo ${m.name}</div>
+    <button class="configBtn" id="masterConfigBtn">⚙️ Configurar ${m.name}</button>
+    <div class="msBtns">
+      <button class="${m.mute?'muteOn':''}" id="masterMute">Mute</button>
+      <button id="masterEqBtn">EQ</button>
+    </div>`;
+
+  master.onclick=e=>{
+    if(e.target.closest('input,button,.knob'))return;
+    openMaster(currentLayer);
+  };
+  master.querySelector('#masterConfigBtn').onclick=e=>{e.stopPropagation();openMaster(currentLayer)};
+  master.querySelector('.fader').onclick=e=>e.stopPropagation();
+  master.querySelector('.fader').oninput=e=>{
+    m.level=+e.target.value;
+    $('masterDb').textContent=faderDb(m.level).toFixed(1)+' dB';
+    channels.forEach((_,i)=>updateStripLevel(i));
+    updateFxAudio();
+  };
+  master.querySelector('#masterMute').onclick=e=>{e.stopPropagation();m.mute=!m.mute;renderMixer();updateFxAudio()};
+  master.querySelector('#masterEqBtn').onclick=e=>{e.stopPropagation();openMaster(currentLayer)};
+
+  const knob=master.querySelector('#masterKnob');
+  knob.style.transform=`rotate(${-135+((m.balance+50)/100)*270}deg)`;
+  knob.onpointerdown=e=>{
+    e.stopPropagation();
+    knob.setPointerCapture(e.pointerId);
+    const startY=e.clientY,start=m.balance;
+    const move=ev=>{
+      m.balance=Math.max(-50,Math.min(50,Math.round(start+(startY-ev.clientY)*.8)));
+      knob.style.transform=`rotate(${-135+((m.balance+50)/100)*270}deg)`;
+      $('masterBalVal').textContent=panText(m.balance);
+    };
+    const up=()=>{knob.removeEventListener('pointermove',move);knob.removeEventListener('pointerup',up)};
+    knob.addEventListener('pointermove',move);knob.addEventListener('pointerup',up);
+  };
+  knob.onclick=e=>e.stopPropagation();
+  mixer.appendChild(master);
+}
+function toggleHiddenMode(){
+  hideMode=!hideMode;
+  $('hideBtn').textContent=hideMode?'Terminar de ocultar':'Ocultar canales';
+  renderMixer();
+}
+setInterval(()=>{
+  const solo=channels.some(c=>c.solo);
+  channels.forEach((ch,i)=>{
+    const el=$('meter'+i);if(!el)return;
+    const audible=!ch.mute&&(!solo||ch.solo);
+    el.style.height=(audible?Math.min(100,effectiveLevel(ch)*(.55+Math.random()*.55)):0)+'%';
+  });
+  const mm=$('meterMaster');
+  if(mm){
+    const avg=channels.reduce((a,ch)=>a+effectiveLevel(ch),0)/channels.length;
+    mm.style.height=(masters[currentLayer].mute?0:Math.min(100,avg*(.7+Math.random()*.45)))+'%';
+  }
+},110);
+
+/* EDITOR DE CANAL: Gain, 48V, Low-Cut, Pan, EQ, Compresor, envíos */
+function openChannel(i){
+  const ch=channels[i];
+  $('editTitle').textContent=ch.icon+' '+ch.name;
+  $('editSub').textContent=ch.num+' · Channel Settings';
+  $('channelEditor').innerHTML=`
+    <div class="grid2">
+      <div class="card">
+        <h2>Canal</h2>
+        <label style="display:block;margin-top:12px">Nombre</label>
+        <input type="text" id="editName" value="${ch.name}">
+        <label style="display:block;margin-top:13px">Icono</label>
+        <select id="editIcon">${['🎤','🎙️','🎸','🎹','🥁','🎧','📱','💻','🎛️','🔊'].map(x=>`<option ${x===ch.icon?'selected':''}>${x}</option>`).join('')}</select>
+        <label style="display:block;margin-top:13px">Color</label>
+        <input type="color" id="editColor" value="${ch.color}" style="width:100%;height:44px;border:0;background:transparent">
+        <div class="row" style="margin-top:13px"><b>MUTE</b><button class="toggle red ${ch.mute?'on':''}" id="editMute">${ch.mute?'ON':'OFF'}</button></div>
+        <div class="row" style="margin-top:12px"><b>SOLO</b><button class="toggle yellow ${ch.solo?'on':''}" id="editSolo">${ch.solo?'ON':'OFF'}</button></div>
+      </div>
+
+      <div class="card">
+        <h2>Entrada</h2>
+        <div class="row" style="margin-top:12px">
+          <b>Preamp Gain ⇄ Fader ${layers.find(l=>l.id===currentLayer).name}</b>
+          <span class="value" id="gainVal">${ch.gain} dB</span>
+        </div>
+        <input type="range" min="0" max="60" value="${ch.gain}" id="editGain">
+        <div class="sub">Ganancia de entrada. Al moverla también se mueve la barrita del Mixer, y viceversa.</div>
+
+        <div class="row" style="margin-top:14px">
+          <div><b>48V Phantom Power</b><div class="sub">Solo Mic 1 y Mic 2</div></div>
+          <button class="toggle ${ch.phantom?'on':''}" id="editPhantom" ${i>1?'disabled style="opacity:.35"':''}>${ch.phantom?'ON':'OFF'}</button>
+        </div>
+
+        <div class="row" style="margin-top:13px">
+          <div><b>Low-Cut</b><div class="sub">Filtro pasa-altos para quitar ruidos graves</div></div>
+          <button class="toggle ${ch.lowCut?'on':''}" id="editLowCut">${ch.lowCut?'ON':'OFF'}</button>
+        </div>
+
+        <div class="row" style="margin-top:15px"><b>Pan</b><span class="value" id="panVal">${panText(ch.pan)}</span></div>
+        <input type="range" min="-50" max="50" value="${ch.pan}" id="editPan">
+        <div class="row sub"><span>L</span><span>CENTER</span><span>R</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:13px">
+      <div class="row"><h2>Ecualizador paramétrico · 4 bandas</h2><button class="btn" id="eqReset">Flat</button></div>
+      <div class="eqBox" style="margin-top:12px">
+        <svg viewBox="0 0 800 180" preserveAspectRatio="none"><path id="eqCurve" fill="none" stroke="#38bdf8" stroke-width="5"/></svg>
+      </div>
+      <div class="controls" id="eqControls"></div>
+    </div>
+
+    <div class="grid2" style="margin-top:13px">
+      <div class="card">
+        <h2>Compresor</h2>
+        <div class="row" style="margin-top:12px"><b>Compresión</b><span class="value" id="compVal">${ch.comp}%</span></div>
+        <input type="range" min="0" max="100" value="${ch.comp}" id="editComp">
+        <div class="sub">Control único de compresión, como en FLOW Mix.</div>
+        <div class="row" style="margin-top:14px"><span>Reducción estimada</span>
+          <span class="value" id="compGr">-${(ch.comp/12).toFixed(1)} dB</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Envíos del canal</h2>
+        <div class="sub">Volumen de este canal en cada salida, por separado.</div>
+        ${[['main','MAIN'],['mon1','MONITOR 1'],['mon2','MONITOR 2'],['fx1','FX 1 · REVERB'],['fx2','FX 2 · DELAY']].map(([id,name])=>`
+          <div class="row" style="margin-top:12px"><span><b>${name}</b></span>
+            <span class="value" id="sendVal-${id}">${ch.levels[id]} · ${effectiveDb(ch,id)}</span></div>
+          <input type="range" min="0" max="100" value="${ch.levels[id]}" data-send="${id}">`).join('')}
+      </div>
+    </div>`;
+
+  $('editName').oninput=e=>{ch.name=e.target.value||'CANAL';renderMixer();renderFxChannelSends()};
+  $('editIcon').onchange=e=>{ch.icon=e.target.value;renderMixer();openChannel(i)};
+  $('editColor').oninput=e=>{ch.color=e.target.value;renderMixer()};
+  $('editMute').onclick=()=>{ch.mute=!ch.mute;renderMixer();openChannel(i);updateFxAudio()};
+  $('editSolo').onclick=()=>{ch.solo=!ch.solo;renderMixer();openChannel(i)};
+
+  $('editGain').oninput=e=>{
+    ch.gain=+e.target.value;
+    ch.levels[currentLayer]=gainToFader(ch.gain);
+    $('gainVal').textContent=ch.gain+' dB';
+    renderMixer();updateSendLabels(ch);updateFxAudio();
+  };
+
+  $('editPhantom').onclick=()=>{ch.phantom=!ch.phantom;syncPhantom();openChannel(i)};
+  $('editLowCut').onclick=()=>{ch.lowCut=!ch.lowCut;openChannel(i);toast(ch.name+' · Low-Cut '+(ch.lowCut?'ON':'OFF'))};
+  $('editPan').oninput=e=>{ch.pan=+e.target.value;$('panVal').textContent=panText(ch.pan)};
+  $('editPan').onchange=()=>renderMixer();
+
+  $('editComp').oninput=e=>{
+    ch.comp=+e.target.value;
+    $('compVal').textContent=ch.comp+'%';
+    $('compGr').textContent='-'+(ch.comp/12).toFixed(1)+' dB';
+  };
+
+  document.querySelectorAll('[data-send]').forEach(input=>{
+    input.oninput=e=>{
+      const id=input.dataset.send;
+      ch.levels[id]=+e.target.value;
+      if(id===currentLayer){
+        ch.gain=faderToGain(ch.levels[id]);
+        $('editGain').value=ch.gain;
+        $('gainVal').textContent=ch.gain+' dB';
+      }
+      updateSendLabels(ch);
+      renderMixer();
+      renderFxChannelSends();
+      updateFxAudio();
+    };
+  });
+
+  renderEQ(ch);
+  $('eqReset').onclick=()=>{ch.eq=[0,0,0,0];openChannel(i)};
+
+  const sheet=$('channelSheet');
+  sheet.classList.add('open');
+  sheet.querySelector('.sheet').scrollTop=0;
+  toast('Configurando '+ch.name);
+}
+function updateSendLabels(ch){
+  ['main','mon1','mon2','fx1','fx2'].forEach(id=>{
+    const el=$('sendVal-'+id);
+    if(el)el.textContent=ch.levels[id]+' · '+effectiveDb(ch,id);
+  });
+}
+function renderEQ(ch){
+  const names=['Low','Low-Mid','High-Mid','High'],box=$('eqControls');box.innerHTML='';
+  ch.eq.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='control';
+    d.innerHTML=`<div class="row"><b>${names[i]}</b><span class="value">${v>0?'+':''}${v} dB</span></div>
+      <input type="range" min="-12" max="12" value="${v}">`;
+    d.querySelector('input').oninput=e=>{ch.eq[i]=+e.target.value;renderEQ(ch)};
+    box.appendChild(d);
+  });
+  const y=v=>92-v*5;
+  $('eqCurve').setAttribute('d',
+    `M0,${y(ch.eq[0])} C150,${y(ch.eq[0])} 220,${y(ch.eq[1])} 360,${y(ch.eq[1])}
+     C480,${y(ch.eq[1])} 520,${y(ch.eq[2])} 650,${y(ch.eq[2])}
+     C720,${y(ch.eq[2])} 760,${y(ch.eq[3])} 800,${y(ch.eq[3])}`);
+}
+
+/* EDITOR MAIN / MON / FX */
+function openMaster(id){
+  const m=masters[id];
+  $('masterTitle').textContent=m.icon+' '+m.name;
+  $('masterSub').textContent=id==='main'?'Salida principal · controla toda la mezcla':
+    id==='mon1'?'Salida Monitor 1 independiente':
+    id==='mon2'?'Salida Monitor 2 independiente':'Retorno de efecto';
+  const freqs=['63','125','250','500','1k','2k','4k','8k','16k'];
+  $('masterEditor').innerHTML=`
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><b>Nivel ${m.name}</b><span class="value" id="mLevelVal">${faderDb(m.level).toFixed(1)} dB</span></div>
+        <input type="range" min="0" max="100" value="${m.level}" id="mLevel">
+        <div class="row" style="margin-top:14px"><b>Balance</b><span class="value" id="mBalVal">${panText(m.balance)}</span></div>
+        <input type="range" min="-50" max="50" value="${m.balance}" id="mBalance">
+        <div class="row" style="margin-top:14px"><b>MUTE ${m.name}</b>
+          <button class="toggle red ${m.mute?'on':''}" id="mMute">${m.mute?'ON':'OFF'}</button></div>
+        <div class="row" style="margin-top:12px"><div><b>Limitador</b><div class="sub">Protección de esta salida</div></div>
+          <button class="toggle ${m.limiter?'on':''}" id="mLimiter">${m.limiter?'ON':'OFF'}</button></div>
+      </div>
+      <div class="card">
+        <b>Canales que van a ${m.name}</b>
+        <p class="sub" style="line-height:1.6">${channels.map(ch=>`${ch.name}: ${ch.levels[id]}`).join('<br>')}</p>
+        <button class="btn primary" onclick="closeSheet('masterSheet');setLayer('${id}')">Abrir mezcla ${m.name}</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:13px">
+      <div class="row"><h2>EQ gráfico · 9 bandas · ${m.name}</h2><button class="btn" id="mEqFlat">Flat</button></div>
+      <div class="eqBox" style="margin-top:12px"><svg viewBox="0 0 800 180" preserveAspectRatio="none"><path id="mEqCurve" fill="none" stroke="${m.color}" stroke-width="5"/></svg></div>
+      <div class="controls9" id="mEqControls"></div>
+    </div>`;
+
+  $('mLevel').oninput=e=>{
+    m.level=+e.target.value;
+    $('mLevelVal').textContent=faderDb(m.level).toFixed(1)+' dB';
+    renderMixer();updateFxAudio();
+  };
+  $('mBalance').oninput=e=>{
+    m.balance=+e.target.value;$('mBalVal').textContent=panText(m.balance);renderMixer();
+  };
+  $('mMute').onclick=()=>{m.mute=!m.mute;renderMixer();openMaster(id);updateFxAudio()};
+  $('mLimiter').onclick=()=>{m.limiter=!m.limiter;openMaster(id)};
+  $('mEqFlat').onclick=()=>{m.eq9=Array(9).fill(0);openMaster(id)};
+
+  const box=$('mEqControls');
+  m.eq9.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='control';
+    d.innerHTML=`<b>${freqs[i]}</b><div class="value" style="margin:6px 0">${v>0?'+':''}${v}</div>
+      <input class="vert" type="range" min="-12" max="12" value="${v}"><div class="sub">Hz</div>`;
+    d.querySelector('input').oninput=e=>{
+      m.eq9[i]=+e.target.value;
+      d.querySelector('.value').textContent=(m.eq9[i]>0?'+':'')+m.eq9[i];
+      drawMasterEQ(m);
+    };
+    box.appendChild(d);
+  });
+  drawMasterEQ(m);
+  const sheet=$('masterSheet');
+  sheet.classList.add('open');
+  sheet.querySelector('.sheet').scrollTop=0;
+}
+function drawMasterEQ(m){
+  $('mEqCurve').setAttribute('d','M'+m.eq9.map((v,i)=>`${i*100},${92-v*5}`).join(' L'));
+}
+
+/* STAGE */
+function renderStage(){
+  const stage=$('stage');
+  stage.innerHTML='<div class="stageHint">🎚️ Arrastra los iconos · Doble click = Mute / Unmute</div>';
+  channels.forEach((ch,i)=>{
+    if(ch.hidden)return;
+    const el=document.createElement('div');
+    el.className='stageItem'+(ch.mute?' muted':'');
+    el.style.left=ch.x+'%';el.style.top=ch.y+'%';el.style.setProperty('--c',ch.color);
+    el.innerHTML=`<div class="bubble">${ch.icon}</div><b>${ch.name}</b>
+      <small>${ch.mute?'MUTED · doble click para activar':effectiveDb(ch,'main')+' · doble click para mutear'}</small>`;
+
+    el.ondblclick=()=>{
+      ch.mute=!ch.mute;
+      renderStage();renderMixer();updateFxAudio();
+      toast(ch.name+(ch.mute?' · MUTED':' · Activado'));
+    };
+
+    el.onpointerdown=e=>{
+      el.setPointerCapture(e.pointerId);
+      const move=ev=>{
+        const r=stage.getBoundingClientRect();
+        ch.x=Math.max(7,Math.min(93,(ev.clientX-r.left)/r.width*100));
+        ch.y=Math.max(15,Math.min(88,(ev.clientY-r.top)/r.height*100));
+        el.style.left=ch.x+'%';el.style.top=ch.y+'%';
+      };
+      const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up)};
+      el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);
+    };
+    stage.appendChild(el);
+  });
+}
+function resetStage(){
+  channels.forEach((ch,i)=>{ch.x=defaults[i].x;ch.y=defaults[i].y});
+  renderStage();toast('Stage View restablecido');
+}
+
+/* FX */
+const fxPresets=['Hall Reverb','Plate Reverb','Room Reverb','Cathedral','Ambience','Gated Reverb','Stereo Delay','Ping Pong Delay','Tape Echo','Chorus','Flanger','Phaser','Vocal Doubler','Pitch Shift','Tremolo','Rotary Speaker'];
+let fx1Preset=0,fx2Preset=6,fxMuted=false,taps=[];
+
+function renderFx(){
+  [['fx1List',1],['fx2List',2]].forEach(([id,engine])=>{
+    const box=$(id);box.innerHTML='';
+    fxPresets.forEach((name,i)=>{
+      const b=document.createElement('button');
+      b.className='fxPreset'+(((engine===1&&fx1Preset===i)||(engine===2&&fx2Preset===i))?' active':'');
+      b.textContent=(i+1)+'. '+name;
+      b.onclick=()=>{
+        if(engine===1){fx1Preset=i;$('fx1Name').textContent=name}
+        else{fx2Preset=i;$('fx2Name').textContent=name}
+        renderFx();updateFxAudio();toast('FX '+engine+': '+name);
+      };
+      box.appendChild(b);
+    });
+  });
+}
+function toggleFxMute(){
+  fxMuted=!fxMuted;
+  masters.fx1.mute=fxMuted;
+  masters.fx2.mute=fxMuted;
+  $('fxMuteBtn').textContent=fxMuted?'FX MUTED':'FX MUTE';
+  renderMixer();renderFxChannelSends();updateFxAudio();
+  toast(fxMuted?'Efectos silenciados':'Efectos activados');
+}
+function tapTempo(){
+  const now=performance.now();taps=taps.filter(t=>now-t<2500);taps.push(now);
+  if(taps.length>1){
+    const bpm=Math.round(60000/((taps.at(-1)-taps[0])/(taps.length-1)));
+    $('tempo').value=bpm;$('tempoVal').textContent=bpm+' BPM';
+    updateFxAudio();toast('Tempo: '+bpm+' BPM');
+  }else toast('Sigue tocando TAP');
+}
+
+let audioCtx=null,micStream=null,fxNodes=null;
+function fxWetAmount(ch,fx){
+  if(ch.mute||masters[fx].mute||fxMuted)return 0;
+  return Math.round((ch.levels[fx]/100)*(masters[fx].level/100)*gainFactor(ch)*100);
+}
+function updateFxWetLabels(){
+  channels.forEach((ch,i)=>{
+    const el=$('fxWet'+i);
+    if(el)el.textContent='Reverb '+fxWetAmount(ch,'fx1')+'% · Delay '+fxWetAmount(ch,'fx2')+'%';
+  });
+}
+function renderFxChannelSends(){
+  const box=$('fxChannelSends');
+  if(!box)return;
+  box.innerHTML='';
+  channels.forEach((ch,i)=>{
+    const row=document.createElement('div');
+    row.className='card';row.style.marginTop='10px';
+    row.innerHTML=`
+      <div class="row"><b>${ch.icon} ${ch.name}</b><span class="value" id="fxWet${i}"></span></div>
+      <div class="row" style="margin-top:11px"><span>FX 1 · Reverb</span>
+        <span class="value" id="fx1SendVal${i}">${ch.levels.fx1}%</span></div>
+      <input type="range" min="0" max="100" value="${ch.levels.fx1}" data-fxsend="fx1">
+      <div class="row" style="margin-top:9px"><span>FX 2 · Delay</span>
+        <span class="value" id="fx2SendVal${i}">${ch.levels.fx2}%</span></div>
+      <input type="range" min="0" max="100" value="${ch.levels.fx2}" data-fxsend="fx2">`;
+
+    row.querySelectorAll('[data-fxsend]').forEach(input=>{
+      input.oninput=e=>{
+        const fx=input.dataset.fxsend;
+        ch.levels[fx]=+e.target.value;
+        $(fx+'SendVal'+i).textContent=e.target.value+'%';
+        updateFxWetLabels();updateFxAudio();
+        if(currentLayer===fx)renderMixer();
+      };
+    });
+    box.appendChild(row);
+  });
+  updateFxWetLabels();
+}
+function makeImpulse(ctx,seconds=2.4,decay=2.6){
+  const rate=ctx.sampleRate;
+  const buffer=ctx.createBuffer(2,rate*seconds,rate);
+  for(let c=0;c<2;c++){
+    const data=buffer.getChannelData(c);
+    for(let i=0;i<data.length;i++){
+      data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,decay);
+    }
+  }
+  return buffer;
+}
+async function startMicFx(){
+  try{
+    if(!audioCtx){
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      const dry=audioCtx.createGain();
+      const master=audioCtx.createGain();
+      master.gain.value=.9;
+      dry.connect(master);master.connect(audioCtx.destination);
+
+      const fx1Send=audioCtx.createGain();
+      const convolver=audioCtx.createConvolver();
+      convolver.buffer=makeImpulse(audioCtx);
+      const fx1Return=audioCtx.createGain();
+      fx1Send.connect(convolver);convolver.connect(fx1Return);fx1Return.connect(master);
+
+      const fx2Send=audioCtx.createGain();
+      const delay=audioCtx.createDelay(2);
+      const feedback=audioCtx.createGain();
+      const fx2Return=audioCtx.createGain();
+      feedback.gain.value=.34;
+      fx2Send.connect(delay);delay.connect(feedback);feedback.connect(delay);
+      delay.connect(fx2Return);fx2Return.connect(master);
+
+      fxNodes={dry,master,fx1Send,fx1Return,fx2Send,fx2Return,delay,convolver};
+    }
+    await audioCtx.resume();
+    if(!micStream){
+      micStream=await navigator.mediaDevices.getUserMedia({
+        audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+      });
+      const source=audioCtx.createMediaStreamSource(micStream);
+      source.connect(fxNodes.dry);
+      source.connect(fxNodes.fx1Send);
+      source.connect(fxNodes.fx2Send);
+    }
+    $('micFxBtn').textContent='🎤 Micrófono activo';
+    updateFxAudio();
+    toast('Habla por el micrófono: FX 1 reverb, FX 2 delay');
+  }catch(e){
+    toast('No se pudo abrir el micrófono');
+  }
+}
+function updateFxAudio(){
+  updateFxWetLabels();
+  if(!audioCtx||!fxNodes)return;
+  const mic=channels[0];
+  const t=audioCtx.currentTime;
+  const fx1Param=($('fx1Param')?+$('fx1Param').value:45)/100;
+
+  fxNodes.dry.gain.setTargetAtTime(
+    mic.mute||masters.main.mute?0:(mic.levels.main/100)*gainFactor(mic)*.8,t,.03
+  );
+  fxNodes.fx1Send.gain.setTargetAtTime(fxWetAmount(mic,'fx1')/100*.9*(0.4+fx1Param),t,.03);
+  fxNodes.fx2Send.gain.setTargetAtTime(fxWetAmount(mic,'fx2')/100*.8,t,.03);
+  fxNodes.fx1Return.gain.setTargetAtTime(masters.fx1.level/100,t,.03);
+  fxNodes.fx2Return.gain.setTargetAtTime(masters.fx2.level/100,t,.03);
+
+  const bpm=$('tempo')?+$('tempo').value:120;
+  fxNodes.delay.delayTime.setTargetAtTime(60/bpm*.75,t,.03);
+}
+
+/* SNAPSHOTS */
+let snapshots=JSON.parse(localStorage.getItem('flowMixSnapshots4')||'[]');
+let recall={channels:true,main:true,monitor:true,fx:true,routing:true};
+function renderRecall(){
+  const box=$('recallScope');box.innerHTML='';
+  [['channels','Channels'],['main','Main'],['monitor','Monitor'],['fx','FX'],['routing','Routing']].forEach(([id,name])=>{
+    const b=document.createElement('button');
+    b.className='toggle'+(recall[id]?' on':'');b.textContent=name;
+    b.onclick=()=>{recall[id]=!recall[id];renderRecall()};
+    box.appendChild(b);
+  });
+}
+function renderSnapshots(){
+  const box=$('snapshotList');
+  box.innerHTML=snapshots.length?'':'<div class="card">Todavía no hay snapshots.</div>';
+  snapshots.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='snapshot';
+    d.innerHTML=`<div>${s.name}<small>${s.date}</small></div>
+      <div><button class="btn primary">Cargar</button> <button class="btn danger">Borrar</button></div>`;
+    d.querySelector('.primary').onclick=()=>{
+      if(recall.channels)channels=structuredClone(s.channels);
+      if(recall.main)masters.main=structuredClone(s.masters.main);
+      if(recall.monitor){masters.mon1=structuredClone(s.masters.mon1);masters.mon2=structuredClone(s.masters.mon2)}
+      if(recall.fx){
+        masters.fx1=structuredClone(s.masters.fx1);masters.fx2=structuredClone(s.masters.fx2);
+        fx1Preset=s.fx1Preset;fx2Preset=s.fx2Preset;renderFx();
+      }
+      renderMixer();renderFxChannelSends();syncPhantom();updateFxAudio();
+      toast('Snapshot cargado: '+s.name);
+    };
+    d.querySelector('.danger').onclick=()=>{
+      snapshots.splice(i,1);
+      localStorage.setItem('flowMixSnapshots4',JSON.stringify(snapshots));
+      renderSnapshots();
+    };
+    box.appendChild(d);
+  });
+}
+function saveSnapshot(){
+  const name=prompt('Nombre del snapshot:','Snapshot '+(snapshots.length+1));
+  if(!name)return;
+  snapshots.unshift({name,date:new Date().toLocaleString(),channels:structuredClone(channels),masters:structuredClone(masters),fx1Preset,fx2Preset});
+  localStorage.setItem('flowMixSnapshots4',JSON.stringify(snapshots));
+  renderSnapshots();toast('Snapshot guardado');
+}
+
+/* OTROS */
+function togglePostFader(btn){
+  postFader=!postFader;
+  btn.classList.toggle('on',postFader);btn.textContent=postFader?'ON':'OFF';
+  renderMixer();toast('Monitor post-fader '+(postFader?'ON':'OFF'));
+}
+function togglePhantom(i){
+  channels[i].phantom=!channels[i].phantom;syncPhantom();
+  toast('48V '+(channels[i].phantom?'ON':'OFF')+' · '+channels[i].name);
+}
+function syncPhantom(){
+  [0,1].forEach(i=>{
+    const b=$('phantom'+(i+1));
+    b.classList.toggle('on',channels[i].phantom);
+    b.textContent=channels[i].phantom?'ON':'OFF';
+  });
+}
+function ezGain(){
+  toast('EZ-GAIN escuchando señal…');
+  setTimeout(()=>{
+    channels.forEach(ch=>{
+      ch.gain=Math.max(8,Math.min(48,Math.round(42-ch.levels.main*.22+Math.random()*5)));
+      ch.levels[currentLayer]=gainToFader(ch.gain);
+    });
+    renderMixer();updateFxAudio();toast('EZ-GAIN listo');
+  },1300);
+}
+function openWizard(){$('wizardSheet').classList.add('open');wizardBack()}
+function wizardBack(){$('wiz1').classList.add('active');$('wiz2').classList.remove('active')}
+function wizardSource(title,channel,text){
+  wizardChannel=channel;$('wizTitle').textContent=title;$('wizText').textContent=text;
+  $('wiz1').classList.remove('active');$('wiz2').classList.add('active');
+}
+function wizardApply(){
+  const ch=channels.find(c=>c.name===wizardChannel)||channels[0];
+  ch.hidden=false;ch.mute=false;ch.lowCut=true;ch.comp=38;ch.eq=[1,-1,4,3];
+  ch.levels.fx1=42;ch.levels.fx2=12;
+  ch.gain=32;ch.levels[currentLayer]=gainToFader(ch.gain);
+  closeSheet('wizardSheet');renderMixer();renderFxChannelSends();ezGain();
+  toast('Preset aplicado a '+ch.name);
+}
+
+renderLayers();
+renderMixer();
+renderFx();
+renderFxChannelSends();
+renderRecall();
+renderSnapshots();
+syncPhantom();
+setBtUI(false);
+</script>
+<script src="flowmix-midi.js"></script>
 </body>
 </html>
