@@ -27,7 +27,13 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5]
+        include:
+          - { chunk: 0, start: 1, end: 48 }
+          - { chunk: 1, start: 49, end: 96 }
+          - { chunk: 2, start: 97, end: 144 }
+          - { chunk: 3, start: 145, end: 192 }
+          - { chunk: 4, start: 193, end: 240 }
+          - { chunk: 5, start: 241, end: 288 }
     steps:
       - name: Checkout cinematic branch
         uses: actions/checkout@v4
@@ -38,8 +44,8 @@ jobs:
       - name: Render assigned 48 frames
         env:
           EC_RESOLUTION_PERCENT: ${{ inputs.resolution || '45' }}
-          EC_FRAME_START: ${{ matrix.chunk * 48 + 1 }}
-          EC_FRAME_END: ${{ (matrix.chunk + 1) * 48 }}
+          EC_FRAME_START: ${{ matrix.start }}
+          EC_FRAME_END: ${{ matrix.end }}
         run: |
           mkdir -p CINEMATIC/output/frames
           blender --background --python-exit-code 1 --python CINEMATIC/tools/build_film.py
