@@ -128,6 +128,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func take_damage(amount: int) -> void:
+	if hp <= 0:
+		return
 	hp -= amount
 	if hp <= 0:
 		eliminated.emit()
