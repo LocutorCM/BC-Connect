@@ -45,7 +45,7 @@ function encode(key,v,values={}){
  if(ch===16&&cc===1)return [frame(0x08,12,on),frame(0x08,13,on)];
  return [];
 }
-function decode(d){
+function remember(pairs){for(const [k,v] of pairs)lastValues[k]=v;}\nfunction decode(d){
  if(d.length<4)return [];const type=d[0],id=d[2],ch=id<=6?id+1:0,bus=ID_BUS[id],pairs=[];
  const add=(key,v)=>pairs.push([key,v]);
  switch(type){
@@ -77,10 +77,10 @@ function decodeDump(d){
  add('16:1',d[0x15e]&1?127:0);return out;
 }
 function onNotify(ev){const v=ev.target.value;if(!v)return;const d=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(d.length<3)return;const t=d[0];
- if(t===0x38){chunks.set(d[3],d.slice(4,-1));if(chunks.size>=d[1]){const parts=[...chunks.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);chunks.clear();const len=parts.reduce((n,p)=>n+p.length,0),all=new Uint8Array(len);let o=0;for(const p of parts){all.set(p,o);o+=p.length;}const pairs=decodeDump(all);log('Estado completo recibido: '+all.length+' bytes / '+pairs.length+' parámetros.');handlers.params?.(pairs,true);}}
+ if(t===0x38){chunks.set(d[3],d.slice(4,-1));if(chunks.size>=d[1]){const parts=[...chunks.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);chunks.clear();const len=parts.reduce((n,p)=>n+p.length,0),all=new Uint8Array(len);let o=0;for(const p of parts){all.set(p,o);o+=p.length;}const pairs=decodeDump(all);remember(pairs);log('Estado completo recibido: '+all.length+' bytes / '+pairs.length+' parámetros.');handlers.params?.(pairs,true);}}
  else if(t===0x22){window.dispatchEvent(new CustomEvent('flow8:meters',{detail:Array.from(d.slice(2,-1))}));}
  else if(t===0x27){let i=2; snapshots=[];while(i<d.length-1){const n=d[i++];if(!n||i+n>d.length-1)break;snapshots.push(new TextDecoder().decode(d.slice(i,i+n)));i+=n;}window.dispatchEvent(new CustomEvent('flow8:snapshots',{detail:snapshots}));}
- else {const pairs=decode(d);if(pairs.length)handlers.params?.(pairs,false);if(t!==0x21)log('RX '+hex(d));}
+ else {const pairs=decode(d);if(pairs.length){remember(pairs);handlers.params?.(pairs,false);}if(t!==0x21)log('RX '+hex(d));}
 }
 async function connect(){
  if(!navigator.bluetooth){log('Web Bluetooth no disponible; abre en Chrome Android o Chromium compatible.');return;}
