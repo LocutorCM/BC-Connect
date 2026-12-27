@@ -49,11 +49,18 @@ func _build_world() -> void:
         var environment_instance := imported_environment.instantiate()
         environment_instance.name = "EC_ACTION_Coastal_Ruins_Environment"
         add_child(environment_instance)
+        _add_environment_collisions(environment_instance)
     else:
         _build_greybox_environment()
     enemy_container = Node3D.new()
     enemy_container.name = "EnemyPool"
     add_child(enemy_container)
+
+func _add_environment_collisions(root: Node) -> void:
+    if root is MeshInstance3D and root.mesh != null:
+        root.create_trimesh_collision()
+    for child in root.get_children():
+        _add_environment_collisions(child)
 
 func _build_greybox_environment() -> void:
     _add_box("Coastal asphalt", Vector3(0, -0.25, 0), Vector3(62, 0.5, 62), Color.WHITE, _pbr_material("PBR_Cracked_Asphalt", Color(0.78, 0.8, 0.82), Vector3(12, 12, 12)))
