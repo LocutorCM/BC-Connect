@@ -114,8 +114,7 @@
     const outputs=[...access.outputs.values()];
     const match=outputs.find(o=>/FLOW\s*8|BEHRINGER.*FLOW/i.test(o.name||''));
     if(match){selectOutput(match.id);log('Salida FLOW 8 seleccionada automáticamente: '+match.name);}
-    else if(outputs.length===1){selectOutput(outputs[0].id);log('Única salida disponible: '+outputs[0].name);}
-    else if(outputs.length>1){log('Elige la salida correspondiente a FLOW 8.');}
+    else if(outputs.length){log('Elige manualmente la salida MIDI correspondiente a FLOW 8.');}
     else{setStatus('No se detectó salida MIDI USB');log('Conecta la FLOW 8 por USB y pulsa Buscar dispositivos.');}
   }
   async function refreshOutputs(){
@@ -150,7 +149,7 @@
     const id=el.id;
     let m=id.match(/^fader(\d+)$/);
     if(m){sendInputFader(+m[1],+el.value);return;}
-    if(id==='editGain'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendGain(i,+el.value);if(currentLayer!=='main')sendInputFader(i,channels[i]?.levels[currentLayer]??0);return;}
+    if(id==='editGain'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendGain(i,+el.value);sendInputFader(i,channels[i]?.levels[currentLayer]??0);return;}
     if(id==='editPan'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendPan(i,+el.value);return;}
     if(id==='editComp'){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendComp(i,+el.value);return;}
     if(id==='mLevel'){sendMasterFader(document.getElementById('masterTitle')?.textContent?.includes('MON 1')?'mon1':document.getElementById('masterTitle')?.textContent?.includes('MON 2')?'mon2':document.getElementById('masterTitle')?.textContent?.includes('FX 1')?'fx1':document.getElementById('masterTitle')?.textContent?.includes('FX 2')?'fx2':'main',+el.value);return;}
@@ -162,7 +161,7 @@
     if(id==='fx1Param'){sendCC(CC.FX_PARAM,raw(+el.value),FX.fx1);return;}
     if(id==='tempo'){sendCC(CC.FX_PARAM,raw((+el.value-40)/200*100),FX.fx2);return;}
     if(el.dataset.send){const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);sendSend(i,el.dataset.send,+el.value);return;}
-    if(el.dataset.fxsend){const i=Number(el.closest('.card')?.querySelector('.row b')?.textContent);const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
+    if(el.dataset.fxsend){const row=el.closest('#fxChannelSends .card');const idx=[...document.querySelectorAll('#fxChannelSends .card')].indexOf(row);if(idx>=0)sendSend(idx,el.dataset.fxsend,+el.value);return;}
     if(el.closest('#eqControls')){
       const i=Number(document.getElementById('editPhantom')?.dataset.channelIndex);
       const controls=[...document.querySelectorAll('#eqControls .control')],band=controls.indexOf(el.closest('.control'));
@@ -200,7 +199,7 @@
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
-    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0&&index<16)setTimeout(()=>sendPC(index+1,SNAPSHOT),0);return;}
+    if(snap){const card=snap.closest('.snapshot'),index=[...card.parentElement.children].filter(x=>x.classList.contains('snapshot')).indexOf(card);if(index>=0)setStatus('Snapshot local cargado. No se envió Program Change: las escenas locales no equivalen a memorias del hardware.');return;}
     const masterMute=t.id==='masterMute'||t.id==='mMute';
     if(masterMute)setStatus('Mute de bus no tiene un mensaje MIDI documentado en este mapa.');
   },true);
@@ -223,16 +222,16 @@
       if(b.id==='editPhantom'){b.classList.add('on');b.textContent='ON';}
       else syncPhantom();
       setStatus('48 V activado en MIC '+(i+1)+' · confirma en la mezcladora');
-      suppressPhantomClick=true;
+      suppressPhantomClick=true;setTimeout(()=>suppressPhantomClick=false,800);
     },2000);
   },true);
   document.addEventListener('pointerup',()=>{
     if(!phantomPress)return;
     clearTimeout(phantomTimer);
-    if(!phantomPress.activated)suppressPhantomClick=true;
+    if(!phantomPress.activated){suppressPhantomClick=true;setTimeout(()=>suppressPhantomClick=false,800);if(!channels[phantomPress.index]?.phantom)toast('Mantén pulsado 2 segundos para activar 48 V.');}
     phantomPress=null;
   },true);
-  document.addEventListener('pointercancel',()=>{clearTimeout(phantomTimer);phantomPress=null;suppressPhantomClick=true;},true);
+  document.addEventListener('pointercancel',()=>{clearTimeout(phantomTimer);phantomPress=null;suppressPhantomClick=true;setTimeout(()=>suppressPhantomClick=false,800);},true);
   document.addEventListener('click',e=>{
     const b=phantomButton(e.target);if(!b)return;
     if(suppressPhantomClick){e.preventDefault();e.stopImmediatePropagation();suppressPhantomClick=false;return;}
