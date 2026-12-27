@@ -1,13 +1,21 @@
 {
   "project_name": "EC_ACTION",
   "project_id": "{8d2d6f10-8e4b-4f11-9f42-ecac71000001}",
+  "version": "0.1.0.0",
   "origin": "https://github.com/LocutorCM/BC-Connect",
   "license": "Apache-2.0",
   "display_name": "EC ACTION",
-  "summary": "Realistic first-person survival shooter for Android, built with Open 3D Engine.",
-  "canonical_tags": ["Project", "Game"],
-  "user_tags": ["FPS", "Android", "Survival", "EC ACTION"],
+  "summary": "Android first-person survival shooter prototype built with Open 3D Engine.",
+  "canonical_tags": [
+    "Project",
+    "Game"
+  ],
+  "user_tags": [
+    "FPS",
+    "Android",
+    "Survival",
+    "EC ACTION"
+  ],
   "engine": "o3de",
-  "external_subdirectories": ["Gem"],
-  "restricted": "EC_ACTION"
+  "script_only": true
 }

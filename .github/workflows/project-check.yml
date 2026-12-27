@@ -18,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate project descriptor and required files
+      - name: Validate project metadata and Android settings
         shell: bash
         run: |
           set -euo pipefail
@@ -28,26 +28,33 @@ jobs:
 
           root = Path(".")
           project = json.loads((root / "project.json").read_text(encoding="utf-8"))
-          assert project.get("project_name") == "EC_ACTION", "Unexpected O3DE project_name"
-          assert project.get("display_name") == "EC ACTION", "Unexpected display_name"
-          assert project.get("engine") == "o3de", "Project must target O3DE"
-          for path in [
+          android = json.loads((root / "Platform/Android/android_project.json").read_text(encoding="utf-8"))
+
+          assert project["project_name"] == "EC_ACTION"
+          assert project["display_name"] == "EC ACTION"
+          assert project["engine"] == "o3de"
+          assert project["script_only"] is True
+          assert android["android_settings"]["package_name"] == "com.ecaudio.ecaction"
+          assert android["android_settings"]["orientation"] == "landscape"
+
+          required = [
+              "CMakeLists.txt",
+              "cmake/EngineFinder.cmake",
+              "Platform/Android/android_project.json",
+              "Platform/Android/android_project.cmake",
               "README.md",
-              "project.json",
-              "game.cfg",
-              "autoexec.cfg",
               "Gem/README.md",
               "Assets/README.md",
               "Docs/ROADMAP.md",
-          ]:
-              assert (root / path).is_file(), f"Missing required file: {path}"
-          print("O3DE project descriptor and repository foundation are valid.")
+          ]
+          for name in required:
+              assert (root / name).is_file(), f"Missing required file: {name}"
+
+          print("EC ACTION metadata, Android landscape settings and project files are valid.")
           PY
 
-      - name: Report Android export prerequisites
-        shell: bash
+      - name: Explain build scope
         run: |
-          echo "This check validates the repository foundation only."
-          echo "An APK is not produced by this workflow."
-          echo "Android export requires a registered O3DE engine, Android SDK/NDK,"
-          echo "Gradle, CMake/Ninja and Android-processed project assets."
+          echo "This workflow validates project structure only."
+          echo "It does not compile O3DE or claim to generate an APK."
+          echo "Android export requires a registered O3DE engine and Android SDK/NDK, Gradle, CMake/Ninja and processed assets."

@@ -1,24 +1,25 @@
-# EC ACTION — O3DE Android FPS
+# EC ACTION — Android FPS (O3DE)
 
-EC ACTION is being rebuilt from a clean repository as a native 3D first-person survival game using **Open 3D Engine (O3DE)**. Unity and Unreal Engine are not used.
+EC ACTION is being developed as a native 3D first-person survival game using **Open 3D Engine (O3DE)**. It does not use Unity or Unreal Engine.
 
-## Target
-- Primary platform: Android (APK)
-- Orientation: landscape
-- Game mode: offline survival against progressively harder enemy waves
-- Input: configurable dual-stick mobile controls inspired by modern mobile FPS layouts
-- Visual direction: devastated coastal city, physically based materials, realistic lighting, military props and detailed weapon presentation
+## Current foundation
+- O3DE project descriptor: `project.json`
+- Script-only project mode for an initial low-friction foundation; this avoids pretending a C++ game Gem is already implemented.
+- Android package ID: `com.ecaudio.ecaction`
+- Android orientation: **landscape**
+- Repository validation workflow: `.github/workflows/project-check.yml`
 
-## Repository layout
-- `project.json`: O3DE project descriptor
-- `Gem/`: project-specific O3DE game code and components
-- `Assets/`: game assets and level content
-- `.github/workflows/`: repository validation and Android build preparation
+## Game target
+- Android APK
+- Offline survival against progressively harder enemy waves
+- Configurable dual-stick mobile FPS controls
+- Devastated coastal-city setting
+- PBR materials, realistic lighting, detailed military characters and weapons
 
-## Development status
-This is the clean O3DE project foundation. It is **not yet a playable game and no APK is claimed**. O3DE Android packaging requires a compatible O3DE engine installation, Android SDK/NDK, Gradle, CMake/Ninja, and Android-processed assets. The official Android export flow is documented at https://www.docs.o3de.org/docs/user-guide/packaging/project-export/project-export-android/.
+## Honest development status
+This commit establishes project metadata and Android orientation. It is **not yet a playable game and does not produce an APK**. The next work is engine registration/toolchain verification, followed by a playable graybox (movement, camera, collision and test arena). Android packaging requires a compatible registered O3DE engine, processed Android assets, Android SDK/NDK, Gradle, CMake and Ninja.
 
-The first milestone is to establish a reproducible project and toolchain before adding the FPS controller, weapons, enemy AI, wave director, map and HUD. Large engine builds should run in CI rather than on low-memory development machines.
-
-## Engine
-O3DE is open source under Apache-2.0 OR MIT. See https://github.com/o3de/o3de.
+Official references:
+- O3DE templates: https://docs.o3de.org/docs/user-guide/build/templates/
+- Android export: https://docs.o3de.org/docs/user-guide/packaging/project-export/project-export-android/
+- Android platform support: https://docs.o3de.org/docs/user-guide/platforms/android/
