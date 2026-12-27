@@ -54,6 +54,10 @@ jobs:
           print("EC ACTION metadata and gameplay source files are present.")
           PY
 
+      - name: Validate Python tool scripts
+        run: |
+          python3 -m py_compile Tools/Art/generate_ec_action_assets.py Tools/O3DE/Build_EC_ACTION_Level.py
+
       - name: Validate Lua syntax
         run: |
           sudo apt-get update

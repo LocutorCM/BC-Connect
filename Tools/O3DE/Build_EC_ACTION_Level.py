@@ -126,6 +126,12 @@ def add_enemy_pool(wave_entity, target_entity, actor_asset):
         enemy = create_entity("EC_ACTION_Enemy_{:02d}".format(i + 1), (x, y, 1.0))
         actor = add_component(enemy, "Actor", required=True)
         set_asset_property(actor, actor_asset, ["actor", "asset"])
+        motion = add_component(enemy, "Simple Motion", required=False)
+        if motion:
+            set_asset_property(motion, "Assets/Art/EC_ACTION_Enemy_Soldier.motion", ["motion"])
+            set_property(motion, ["loopmotion"], True)
+            set_property(motion, ["playonactive"], True)
+        add_component(enemy, "Capsule Shape", required=False)
         add_component(enemy, "PhysX Dynamic Rigid Body", required=False)
         add_component(enemy, "PhysX Shape Collider", required=False)
         brain = add_lua(enemy, PROJECT_ASSETS["enemy_script"], {
@@ -175,7 +181,10 @@ def main():
     set_asset_property(mesh, PROJECT_ASSETS["environment"], ["mesh", "asset"])
     add_component(environment, "PhysX Static Rigid Body", required=False)
     collider = add_component(environment, "PhysX Mesh Collider", required=False)
-    if collider is None:
+    if collider:
+        set_asset_property(collider, PROJECT_ASSETS["environment"], ["mesh", "asset"])
+    else:
+        add_component(environment, "Box Shape", required=False)
         add_component(environment, "PhysX Shape Collider", required=False)
 
     # Player root, camera, health receiver and weapon.
