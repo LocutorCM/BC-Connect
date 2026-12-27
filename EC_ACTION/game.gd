@@ -93,51 +93,344 @@ func _world() -> void:
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.012, 0.025, 0.052)
-	sky_material.sky_horizon_color = Color(0.30, 0.32, 0.31)
-	sky_material.ground_bottom_color = Color(0.035, 0.039, 0.041)
-	sky_material.ground_horizon_color = Color(0.20, 0.19, 0.17)
+	sky_material.sky_top_color = Color(0.20, 0.34, 0.46)
+	sky_material.sky_horizon_color = Color(0.62, 0.69, 0.72)
+	sky_material.ground_bottom_color = Color(0.12, 0.15, 0.16)
+	sky_material.ground_horizon_color = Color(0.39, 0.42, 0.41)
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_energy = 0.9
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.34, 0.34, 0.32)
-	environment.fog_density = 0.009
+	environment.fog_light_color = Color(0.56, 0.63, 0.66)
+	environment.fog_density = 0.0038
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.32
+	environment.glow_intensity = 0.18
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, -28, 0)
-	sun.light_color = Color(1.0, 0.79, 0.62)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-42, -32, 0)
+	sun.light_color = Color(1.0, 0.91, 0.78)
+	sun.light_energy = 1.45
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 48.0
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
+	_build_port_world()
+
+func _make_surface_texture(seed_value: int, base: Color, contrast: float, scale: float, detail := 0.0) -> Texture2D:
+	var image := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.035 * scale
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.58
+	var fine := FastNoiseLite.new()
+	fine.seed = seed_value + 917
+	fine.frequency = 0.19 * scale
+	for y in range(512):
+		for x in range(512):
+			var broad := noise.get_noise_2d(float(x), float(y))
+			var grain := fine.get_noise_2d(float(x), float(y))
+			var micro := sin(float(x) * 1.71 + sin(float(y) * 0.13) * 2.0) * 0.018
+			var value := clampf(1.0 + broad * contrast + grain * detail + micro, 0.48, 1.42)
+			var color := Color(
+				clampf(base.r * value, 0.0, 1.0),
+				clampf(base.g * value, 0.0, 1.0),
+				clampf(base.b * value, 0.0, 1.0),
+				1.0
+			)
+			image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
+
+func _port_material(key: String, base: Color, seed_value: int, contrast: float, roughness := 0.88, metallic := 0.0, detail := 0.12) -> StandardMaterial3D:
+	if materials.has(key):
+		return materials[key]
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.WHITE
+	material.albedo_texture = _make_surface_texture(seed_value, base, contrast, 1.0, detail)
+	material.roughness = roughness
+	material.metallic = metallic
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 8.0
+	materials[key] = material
+	return material
+
+func _port_box(parent: Node3D, position: Vector3, size: Vector3, material: Material, collision := false, rotation_y := 0.0) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = position
+	instance.rotation.y = rotation_y
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	parent.add_child(instance)
+	if collision:
+		var body := StaticBody3D.new()
+		body.position = position
+		body.rotation.y = rotation_y
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		shape_node.shape = shape
+		body.add_child(shape_node)
+		parent.add_child(body)
+	return instance
+
+func _build_port_world() -> void:
+	var asphalt := _port_material("port_asphalt", Color(0.105, 0.12, 0.135), 301, 0.62, 0.97, 0.0, 0.25)
+	var concrete := _port_material("port_concrete", Color(0.43, 0.46, 0.47), 302, 0.38, 0.94, 0.0, 0.20)
+	var damaged := _port_material("port_damaged", Color(0.34, 0.35, 0.34), 303, 0.62, 0.98, 0.0, 0.26)
+	var rust := _port_material("port_rust", Color(0.27, 0.17, 0.105), 304, 0.72, 0.83, 0.28, 0.24)
+	var steel := _port_material("port_steel", Color(0.12, 0.17, 0.20), 305, 0.32, 0.48, 0.72, 0.12)
+	var sand := _port_material("port_sand", Color(0.48, 0.42, 0.31), 306, 0.48, 1.0, 0.0, 0.18)
+	var dark_glass := _material("port_dark_glass", Color(0.045, 0.095, 0.12), 0.19, 0.52)
+	var yellow := _material("port_safety_yellow", Color(0.86, 0.56, 0.10), 0.78, 0.05)
+
+	# Gran explanada de hormigón, carretera desgastada y muelle.
 	var ground := StaticBody3D.new()
 	var ground_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(100, 100)
-	ground_mesh.mesh = plane
-	ground_mesh.material_override = _textured_material("asphalt", Color(0.105, 0.115, 0.12), 31, 0.38, 1.0)
+	var ground_plane := PlaneMesh.new()
+	ground_plane.size = Vector2(150, 245)
+	ground_mesh.mesh = ground_plane
+	ground_mesh.material_override = concrete
+	ground_mesh.rotation.x = -PI / 2.0
+	ground_mesh.position = Vector3(0, -0.03, -35)
 	ground.add_child(ground_mesh)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(100, 0.3, 100)
+	ground_box.size = Vector3(150, 0.3, 245)
 	ground_shape.shape = ground_box
-	ground_shape.position.y = -0.16
+	ground_shape.position = Vector3(0, -0.18, -35)
 	ground.add_child(ground_shape)
 	add_child(ground)
+	var road := MeshInstance3D.new()
+	var road_mesh := PlaneMesh.new()
+	road_mesh.size = Vector2(17, 235)
+	road.mesh = road_mesh
+	road.material_override = asphalt
+	road.rotation.x = -PI / 2.0
+	road.position = Vector3(0, 0.015, -35)
+	add_child(road)
+	for x in [-1.5, 1.5]:
+		_port_box(self, Vector3(x, 0.025, -35), Vector3(0.12, 0.025, 235), yellow)
+	for z in range(-145, 60, 12):
+		_port_box(self, Vector3(0, 0.026, float(z)), Vector3(0.12, 0.025, 3.8), yellow)
 
-	_build_city_block()
-	_build_street_props()
-	_build_rubble()
-	_build_lighting()
-	_build_distant_skyline()
+	# Agua del puerto: superficie amplia, azul petróleo y ligeramente reflectante.
+	var water := MeshInstance3D.new()
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(150, 100)
+	water.mesh = water_mesh
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.055, 0.19, 0.24, 0.92)
+	water_material.metallic = 0.28
+	water_material.roughness = 0.20
+	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.material_override = water_material
+	water.rotation.x = -PI / 2.0
+	water.position = Vector3(0, -0.32, -122)
+	add_child(water)
+
+	# Almacenes dañados, fachadas con huecos y estructuras de hormigón.
+	var building_positions := [
+		Vector3(-28, 11, 27), Vector3(29, 13, 22), Vector3(-31, 17, -12),
+		Vector3(31, 15, -24), Vector3(-27, 12, -54), Vector3(29, 18, -62),
+		Vector3(-37, 10, -91), Vector3(38, 12, -88)
+	]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 712904
+	for i in range(building_positions.size()):
+		var center: Vector3 = building_positions[i]
+		var height := rng.randf_range(13.0, 27.0)
+		var width := rng.randf_range(13.0, 19.0)
+		var depth := rng.randf_range(12.0, 17.0)
+		_port_box(self, center + Vector3(0, height * 0.5, 0), Vector3(width, height, depth), damaged, true, rng.randf_range(-0.045, 0.045))
+		for floor_index in range(int(height / 3.0)):
+			for column in range(int(width / 3.2)):
+				var wx := center.x - width * 0.5 + 1.8 + float(column) * 3.2
+				var wy := 2.0 + float(floor_index) * 3.0
+				if rng.randf() > 0.26:
+					_port_box(self, Vector3(wx, wy, center.z - depth * 0.5 - 0.06), Vector3(1.8, 1.65, 0.09), dark_glass if rng.randf() > 0.38 else steel)
+				else:
+					_port_box(self, Vector3(wx, wy, center.z - depth * 0.5 - 0.10), Vector3(2.0, 1.9, 0.12), rust)
+		_port_box(self, center + Vector3(0, height + 0.18, 0), Vector3(width * 1.05, 0.36, depth * 1.05), concrete)
+
+	# Contenedores marítimos con nervaduras, pintura envejecida y marcas de carga.
+	var container_colors := [
+		Color(0.055, 0.24, 0.31), Color(0.43, 0.12, 0.065),
+		Color(0.24, 0.31, 0.12), Color(0.48, 0.29, 0.09),
+		Color(0.13, 0.19, 0.27), Color(0.34, 0.075, 0.065)
+	]
+	for i in range(34):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * rng.randf_range(13.0, 23.0)
+		var z := 38.0 - float(i) * 5.1 + rng.randf_range(-1.8, 1.8)
+		var level := 1.0 if rng.randf() > 0.78 else 0.0
+		var color: Color = container_colors[i % container_colors.size()]
+		var container_material := _port_material("container_%d" % i, color, 400 + i, 0.35, 0.68, 0.42, 0.12)
+		var center := Vector3(x, 1.35 + level * 2.72, z)
+		var yaw := rng.randf_range(-0.10, 0.10)
+		_port_box(self, center, Vector3(6.1, 2.65, 2.55), container_material, true, yaw)
+		for rib in range(11):
+			var rx := -2.78 + float(rib) * 0.556
+			_port_box(self, center + Vector3(rx, 0, -1.29), Vector3(0.075, 2.48, 0.08), steel, false, yaw)
+		_port_box(self, center + Vector3(0, 1.34, 0), Vector3(6.12, 0.10, 2.58), steel, false, yaw)
+		_port_box(self, center + Vector3(0, -1.34, 0), Vector3(6.12, 0.10, 2.58), steel, false, yaw)
+
+	# Bloques de hormigón, sacos, rocas y escombros.
+	for i in range(38):
+		var x := rng.randf_range(-11.0, 11.0)
+		if absf(x) < 2.8:
+			x = signf(x) * 3.0
+		var z := rng.randf_range(-112.0, 45.0)
+		if i % 3 == 0:
+			var block := _port_box(self, Vector3(x, 0.58, z), Vector3(2.8, 1.16, 0.62), concrete, true, rng.randf_range(-0.8, 0.8))
+			_port_box(self, block.position + Vector3(0, 0.36, -0.33), Vector3(2.55, 0.16, 0.05), yellow)
+		elif i % 3 == 1:
+			for bag_index in range(4):
+				_port_box(self, Vector3(x + float(bag_index % 2) * 0.62, 0.30 + float(bag_index / 2) * 0.48, z), Vector3(0.78, 0.52, 0.52), sand, false, rng.randf_range(-0.2, 0.2))
+		else:
+			var rock := _port_box(self, Vector3(x, 0.28, z), Vector3(rng.randf_range(0.4, 1.4), rng.randf_range(0.25, 0.65), rng.randf_range(0.4, 1.2)), damaged, false, rng.randf_range(0, 3.0))
+			rock.rotation_degrees.z = rng.randf_range(-18, 18)
+
+	# Vehículos quemados, con cabina oscura, ruedas y metal oxidado.
+	for car_position in [Vector3(-4.8, 0, 12), Vector3(5.4, 0, -18), Vector3(-5.6, 0, -48), Vector3(4.8, 0, -76)]:
+		_build_burned_vehicle(car_position, rust, steel, dark_glass)
+
+	# Grúas portuarias de gran escala.
+	_build_port_crane(Vector3(-25, 0, -92), rust, steel, container_colors[0])
+	_build_port_crane(Vector3(26, 0, -105), rust, steel, container_colors[2])
+
+	# Puente al fondo, sobre el canal.
+	_port_box(self, Vector3(0, 13, -132), Vector3(105, 1.2, 10), concrete)
+	for x in [-34.0, 34.0]:
+		_port_box(self, Vector3(x, 17, -132), Vector3(2.2, 34, 2.2), concrete)
+	for i in range(-10, 11):
+		if i == 0:
+			continue
+		var cable := MeshInstance3D.new()
+		var cable_mesh := CylinderMesh.new()
+		cable_mesh.top_radius = 0.045
+		cable_mesh.bottom_radius = 0.045
+		cable_mesh.height = 25.0
+		cable.mesh = cable_mesh
+		cable.material_override = steel
+		cable.position = Vector3(float(i) * 4.6, 20, -132)
+		cable.rotation.z = -0.72 if i > 0 else 0.72
+		add_child(cable)
+
+	_build_port_helicopter(Vector3(-24, 25, -72), steel, dark_glass)
+	_build_port_smoke(rng)
+	_build_port_lights()
+
+func _build_burned_vehicle(position: Vector3, rust: Material, steel: Material, glass: Material) -> void:
+	var root := Node3D.new()
+	root.position = position
+	root.rotation.y = randf_range(-0.8, 0.8)
+	add_child(root)
+	_port_box(root, Vector3(0, 0.72, 0), Vector3(2.0, 0.72, 4.5), rust)
+	_port_box(root, Vector3(0, 1.35, -0.15), Vector3(1.75, 0.68, 2.1), glass)
+	for wheel_pos in [Vector3(-0.92, 0.42, 1.45), Vector3(0.92, 0.42, 1.45), Vector3(-0.92, 0.42, -1.45), Vector3(0.92, 0.42, -1.45)]:
+		var wheel := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.42
+		cylinder.bottom_radius = 0.42
+		cylinder.height = 0.28
+		wheel.mesh = cylinder
+		wheel.material_override = _material("burned_tire", Color(0.025, 0.029, 0.031), 0.98)
+		wheel.position = wheel_pos
+		wheel.rotation.z = PI / 2.0
+		root.add_child(wheel)
+	_port_box(root, Vector3(0, 1.82, 0.9), Vector3(1.8, 0.12, 0.25), steel)
+
+func _build_port_crane(position: Vector3, rust: Material, steel: Material, load_color: Color) -> void:
+	var root := Node3D.new()
+	root.position = position
+	add_child(root)
+	for x in [-4.0, 4.0]:
+		_port_box(root, Vector3(x, 12.5, 0), Vector3(0.72, 25, 0.72), rust)
+		_port_box(root, Vector3(x, 5, 0), Vector3(2.2, 0.7, 2.2), steel)
+	_port_box(root, Vector3(0, 25, 0), Vector3(22, 0.85, 0.85), rust)
+	_port_box(root, Vector3(0, 23.8, 0), Vector3(18, 0.16, 0.18), steel)
+	var cable := MeshInstance3D.new()
+	var cable_mesh := CylinderMesh.new()
+	cable_mesh.top_radius = 0.045
+	cable_mesh.bottom_radius = 0.045
+	cable_mesh.height = 13
+	cable.mesh = cable_mesh
+	cable.material_override = steel
+	cable.position = Vector3(6, 18.5, 0)
+	root.add_child(cable)
+	_port_box(root, Vector3(6, 10.6, 0), Vector3(6, 2.6, 2.5), _port_material("crane_load_%s" % str(position.x), load_color, 520, 0.3, 0.72, 0.35, 0.1))
+
+func _build_port_helicopter(position: Vector3, steel: Material, glass: Material) -> void:
+	var heli := Node3D.new()
+	heli.position = position
+	add_child(heli)
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 1.25
+	body_mesh.height = 5.9
+	body.mesh = body_mesh
+	body.material_override = _material("heli_body", Color(0.12, 0.17, 0.13), 0.44, 0.58)
+	body.rotation.z = PI / 2.0
+	heli.add_child(body)
+	var cockpit := MeshInstance3D.new()
+	var cockpit_mesh := SphereMesh.new()
+	cockpit_mesh.radius = 1.05
+	cockpit.mesh = cockpit_mesh
+	cockpit.material_override = glass
+	cockpit.position = Vector3(2.25, 0.18, 0)
+	heli.add_child(cockpit)
+	_port_box(heli, Vector3(-4.2, 0.25, 0), Vector3(5.6, 0.42, 0.42), steel)
+	var rotor := Node3D.new()
+	rotor.position.y = 1.65
+	heli.add_child(rotor)
+	for i in range(4):
+		var blade := _port_box(rotor, Vector3.ZERO, Vector3(11, 0.07, 0.42), steel)
+		blade.rotation.y = float(i) * PI / 4.0
+	var tail_rotor := _port_box(heli, Vector3(-6.9, 0.45, 0.35), Vector3(0.08, 2.3, 0.28), steel)
+	tail_rotor.rotation.x = 0.4
+	heli.set_meta("rotor", rotor)
+
+func _build_port_smoke(rng: RandomNumberGenerator) -> void:
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.albedo_color = Color(0.12, 0.14, 0.15, 0.38)
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_material.roughness = 1.0
+	for i in range(7):
+		var x := rng.randf_range(-24.0, 24.0)
+		var z := rng.randf_range(-100.0, -12.0)
+		for j in range(5):
+			var puff := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 1.2 + float(j) * 0.42
+			puff.mesh = sphere
+			puff.material_override = smoke_material
+			puff.position = Vector3(x + float(j) * 0.42, 4.0 + float(j) * 2.0, z)
+			add_child(puff)
+		var fire := OmniLight3D.new()
+		fire.position = Vector3(x, 1.4, z)
+		fire.light_color = Color(1.0, 0.25, 0.06)
+		fire.light_energy = 2.0
+		fire.omni_range = 10
+		add_child(fire)
+
+func _build_port_lights() -> void:
+	for p in [Vector3(-12, 4, -12), Vector3(12, 4, 13), Vector3(-24, 5, 10)]:
+		var lamp := OmniLight3D.new()
+		lamp.position = p
+		lamp.light_color = Color(0.42, 0.66, 0.82)
+		lamp.light_energy = 0.7
+		lamp.omni_range = 12
+		add_child(lamp)
 
 func _build_city_block() -> void:
 	var concrete := _textured_material("concrete", Color(0.25, 0.265, 0.26), 72, 0.30)
