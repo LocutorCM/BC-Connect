@@ -1,33 +1,36 @@
 # EC ACTION development roadmap
 
-## Milestone 0 — project foundation
-- [x] Clean repository and O3DE project descriptor
-- [x] Android-focused project brief and asset policy
-- [ ] Verify project creation with the selected O3DE release
-- [ ] Verify Android export toolchain in CI
+## Foundation
+- [x] O3DE project descriptor and engine finder
+- [x] Android package ID and landscape orientation
+- [x] Mobile quality profile starting at Medium
+- [x] Android SDK / Java / CMake / Ninja readiness workflow
+- [ ] Register and validate the project against the pinned O3DE engine release
+- [ ] Process the first Android assets with Asset Processor
 
-## Milestone 1 — playable graybox
-- [ ] Landscape Android startup and main menu
-- [ ] First-person movement, look and collision
-- [ ] Dual-stick touch controls and editable HUD layout
-- [ ] One test arena and one enemy archetype
+## Playable graybox
+- [ ] Create and open a real O3DE test level
+- [ ] First-person camera and player entity
+- [ ] Character movement, collision and ground handling
+- [ ] Touch look and virtual movement joystick
+- [ ] Android HUD layout and control customization
 
-## Milestone 2 — survival loop
-- [ ] Weapon fire, aiming, reload, recoil and damage
-- [ ] Enemy navigation, attack and death
-- [ ] Wave progression, score, health and restart
-- [ ] Offline save/settings
+## Survival prototype
+- [ ] Weapon firing, aiming, reload and damage
+- [ ] First enemy archetype and basic navigation
+- [ ] Wave director, score, health and restart
+- [ ] Offline settings and save data
 
-## Milestone 3 — visual production
-- [ ] Coastal-city level blockout and terrain
-- [ ] PBR environment and lighting
-- [ ] Character, weapon and animation assets
-- [ ] Mobile effects, audio and performance profiling
+## Production
+- [ ] Coastal-city environment blockout
+- [ ] PBR materials, lighting, smoke, fire and weather
+- [ ] Character, weapon and animation assets with redistribution rights
+- [ ] Performance profiles for low, medium and high Android devices
 
-## Milestone 4 — Android delivery
-- [ ] Repeatable APK export
+## Delivery
+- [ ] Reproducible O3DE Android project generation
+- [ ] APK build and artifact upload
 - [ ] Install and launch test on physical Android hardware
-- [ ] Profile GPU, memory, thermal load and frame pacing
-- [ ] Release APK and checksums
+- [ ] GPU, memory, thermal and frame pacing profiling
 
-Visual quality is a production goal, not something guaranteed by the engine alone. Final fidelity depends on licensed assets, lighting, shader cost and device capability.
+A repository check or SDK readiness check is not a game build. An APK is only considered available after a successful O3DE Android export and install/launch validation.

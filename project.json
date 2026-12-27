@@ -17,5 +17,29 @@
     "EC ACTION"
   ],
   "engine": "o3de",
-  "script_only": true
+  "script_only": true,
+  "gem_names": [
+    "Atom",
+    "AudioSystem",
+    "CameraFramework",
+    "DebugDraw",
+    "DiffuseProbeGrid",
+    "EditorPythonBindings",
+    "EMotionFX",
+    "GameState",
+    "ImGui",
+    "LandscapeCanvas",
+    "LyShine",
+    "MiniAudio",
+    "PhysX5",
+    "PrefabBuilder",
+    "SaveData",
+    "ScriptCanvas",
+    "ScriptCanvasPhysics",
+    "ScriptEvents",
+    "StartingPointInput",
+    "TextureAtlas",
+    "WhiteBox",
+    "RemoteTools"
+  ]
 }
