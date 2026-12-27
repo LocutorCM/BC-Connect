@@ -60,7 +60,7 @@ func _build_body() -> void:
     camera.add_child(weapon_root)
     var rifle_resource := load(RIFLE_SCENE)
     if rifle_resource is PackedScene:
-        var rifle := rifle_resource.instantiate()
+        var rifle := rifle_resource.instantiate() as Node3D
         rifle.name = "CC0_GameReady_Assault_Rifle"
         rifle.rotation.y = PI
         weapon_root.add_child(rifle)
