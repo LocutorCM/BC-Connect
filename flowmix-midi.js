@@ -60,13 +60,13 @@
     const ch=inputChannel(i);if(!ch)return;
     if(kind==='mute'||kind==='solo')sendCC(kind==='mute'?CC.MUTE:CC.SOLO,on?127:0,ch);
   };
-  const sendGain=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.GAIN,raw(value,60),i+1);};
+  const sendGain=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.GAIN,Math.round((clamp(Number(value),0,60)+20)/80*127),i+1);};
   const sendPan=(i,value)=>{if(i>=0&&i<=6)sendCC(CC.PAN,raw(Number(value)+50,100),i+1);};
-  const sendLowCut=(i,on)=>{if(i>=0&&i<=5)sendCC(CC.LOWCUT,on?127:0,i+1);};
+  const sendLowCut=()=>{setStatus('Low-Cut está en modo ON/OFF, pero CC 9 controla una frecuencia continua. No se envió para evitar un valor incorrecto.');};
   const sendComp=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.COMP,raw(value),i+1);};
-  const sendEQ=(i,band,value)=>{if(i>=0&&i<=5&&band>=0&&band<4)sendCC(CC.EQ[band],raw(Number(value)+12,24),i+1);};
+  const sendEQ=(i,band,value)=>{if(i>=0&&i<=5&&band>=0&&band<4)sendCC(CC.EQ[band],Math.round((clamp(Number(value),-12,12)+15)/30*127),i+1);};
   const sendSend=(i,id,value)=>{const ch=inputChannel(i),cc=CC.SEND[id];if(ch&&cc)sendCC(cc,raw(value),ch);};
-  const sendLimiter=(layer,on)=>{const ch=BUS[layer];if(ch)sendCC(CC.LIMITER,on?127:0,ch);};
+  const sendLimiter=()=>{setStatus('Limitador mostrado como ON/OFF, pero CC 8 es un parámetro continuo. No se envió para evitar alterar el umbral.');};
   const sendFXPreset=(id,index)=>{if(FX[id])sendPC(index+1,FX[id]);};
   const channelIndexFrom=(el)=>{
     const strip=el?.closest?.('.strip:not(.master)');
