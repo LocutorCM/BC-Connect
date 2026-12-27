@@ -24,10 +24,24 @@ func _ready() -> void:
 	var clothes := _mat(Color(0.13, 0.17, 0.15))
 	var torn := _mat(Color(0.22, 0.12, 0.10))
 	var dark := _mat(Color(0.055, 0.065, 0.06))
+	var leather := _mat(Color(0.075, 0.065, 0.048))
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.95, 0.22, 0.035)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.8, 0.08, 0.01)
+	eye_mat.emission_energy_multiplier = 1.8
 	_part(Vector3(0, 1.28, 0), Vector3(0.66, 0.78, 0.34), clothes, Vector3.ZERO)
+	_part(Vector3(0, 1.30, -0.19), Vector3(0.43, 0.50, 0.09), leather, Vector3.ZERO)
+	_part(Vector3(0, 1.52, -0.245), Vector3(0.12, 0.48, 0.035), torn, Vector3(0, 0, -0.12))
+	_part(Vector3(0, 1.23, 0.20), Vector3(0.34, 0.48, 0.22), dark, Vector3.ZERO)
+	_part(Vector3(-0.36, 1.55, 0), Vector3(0.22, 0.22, 0.38), leather, Vector3.ZERO)
+	_part(Vector3(0.36, 1.55, 0), Vector3(0.22, 0.22, 0.38), leather, Vector3.ZERO)
 	_part(Vector3(0, 0.91, 0), Vector3(0.42, 0.34, 0.3), torn, Vector3.ZERO)
-	_part(Vector3(0, 1.91, 0), Vector3(0.34, 0.38, 0.34), skin, Vector3.ZERO)
-	_part(Vector3(0, 1.98, -0.17), Vector3(0.25, 0.07, 0.035), dark, Vector3.ZERO)
+	_sphere(Vector3(0, 1.91, 0), 0.205, skin)
+	_part(Vector3(0, 1.98, -0.18), Vector3(0.27, 0.075, 0.045), dark, Vector3.ZERO)
+	_sphere(Vector3(-0.085, 1.94, -0.186), 0.025, eye_mat)
+	_sphere(Vector3(0.085, 1.94, -0.186), 0.025, eye_mat)
+	_part(Vector3(0, 1.77, -0.17), Vector3(0.17, 0.045, 0.05), dark, Vector3.ZERO)
 	_part(Vector3(0, 1.68, 0), Vector3(0.20, 0.18, 0.20), skin, Vector3.ZERO)
 	left_arm = _limb(Vector3(-0.48, 1.42, 0), 0.68, clothes, skin)
 	right_arm = _limb(Vector3(0.48, 1.42, 0), 0.68, clothes, skin)
@@ -35,6 +49,17 @@ func _ready() -> void:
 	right_leg = _limb(Vector3(0.19, 0.55, 0), 0.72, dark, torn)
 	_part(Vector3(-0.16, 1.31, -0.19), Vector3(0.10, 0.20, 0.04), torn, Vector3(0, 0, -0.3))
 	_part(Vector3(0.20, 1.12, -0.19), Vector3(0.08, 0.24, 0.04), torn, Vector3(0, 0, 0.2))
+
+func _sphere(pos: Vector3, radius: float, material: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	add_child(node)
+	return node
 
 func _mat(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
