@@ -31,7 +31,7 @@ func _build_model() -> void:
     add_child(collider)
     var soldier_resource := load(SOLDIER_SCENE)
     if soldier_resource is PackedScene:
-        soldier_visual = soldier_resource.instantiate()
+        soldier_visual = soldier_resource.instantiate() as Node3D
         soldier_visual.name = "CC0_Tactical_Soldier"
         soldier_visual.scale = Vector3.ONE
         soldier_visual.rotation.y = PI
