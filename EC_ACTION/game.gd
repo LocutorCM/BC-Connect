@@ -218,7 +218,7 @@ func _build_distant_skyline() -> void:
 			var height := rng.randf_range(12.0, 25.0)
 			var width := rng.randf_range(7.0, 13.0)
 			var depth := rng.randf_range(7.0, 12.0)
-			var x := side * rng.randf_range(35.0, 57.0)
+			var x: float = float(side) * rng.randf_range(35.0, 57.0)
 			var z := -36.0 - float(i) * 8.0
 			_mesh_box(self, Vector3(x, height * 0.5, z), Vector3(width, height, depth), silhouette)
 
