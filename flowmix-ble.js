@@ -40,7 +40,7 @@ function encode(key,v,values={}){
   if(cc===12)return [frame(0x15,strip,on)];
   return [];
  }
- if(BUS_ID[ch]!==undefined){const id=BUS_ID[ch];if(cc===7)return [frame(0x06,id,id,table('level',v,4))];if(cc===10)return [frame(0x00,id,clamp(Math.round(v*2-2),0,254))];if(cc===8)return [frame(0x14,id,table('limiter',v,3))];if(cc>=11&&cc<=19){const [hi,lo]=GEQ[cc-11];return [frame(0x03,id,cc-11,hi,lo,8,table('eq',v,7))];}return [];}
+ if(BUS_ID[ch]!==undefined){const id=BUS_ID[ch];if(cc===7)return [frame(0x06,id,id,table('level',v,4))];if(cc===10)return [frame(0x00,id,clamp(Math.round(v*2-2),0,254))];if(cc===8)return [frame(0x14,id,table('limiter',v,3))];if(cc>=11&&cc<=19&&ch>=8&&ch<=10){const [hi,lo]=GEQ[cc-11];return [frame(0x03,id,cc-11,hi,lo,8,table('eq',v,7))];}return [];}
  if(FX_ID[ch]&&(cc===1||cc===2)){const p1=table('fxparam',cc===1?v:values[ch+':1'],3),p2=(cc===2?v:values[ch+':2'])>0?1:0;return [frame(0x11,FX_ID[ch],p1,p2,0,1)];}
  if(ch===16&&cc===1)return [frame(0x08,12,on),frame(0x08,13,on)];
  return [];
@@ -57,7 +57,7 @@ function decode(d){
  case 4:if(ch)add(ch+':9',fromBle('lowcut',(d[4]<<8)|d[5],4));break;
  case 19:if(ch)add(ch+':11',fromBle('comp',d[3],3));break;
  case 9:if(ch&&d[3]<=3)add(ch+':'+(d[3]+1),fromBle('eq',d[7],7));break;
- case 3:if(bus&&d[3]<=8)add(bus+':'+(d[3]+11),fromBle('eq',d[7],7));break;
+ case 3:if(bus&&bus<=10&&d[3]<=8)add(bus+':'+(d[3]+11),fromBle('eq',d[7],7));break;
  case 20:if(bus)add(bus+':8',fromBle('limiter',d[3],3));break;
  case 17:{const slot=id===12?14:id===13?15:0;if(slot){add(slot+':1',fromBle('fxparam',d[3],3));add(slot+':2',d[4]?127:0);}break;}
  case 49:{const slot=id===12?14:id===13?15:0;if(slot)add(slot+':pc',d[3]+1);break;}
