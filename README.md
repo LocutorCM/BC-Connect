@@ -1,16 +1,22 @@
-# EC AdBlock
-Aplicación Android ligera para filtrar dominios publicitarios mediante una VPN DNS local.
+# EC AdBlock + EC WiFi Optimizer
 
-## Mejoras
-- Lista de dominios basada en StevenBlack/hosts, descargada durante la compilación e incluida en el APK.
-- Lista local de respaldo si la descarga falla.
-- Prioriza AdGuard DNS cifrado mediante DNS-over-TLS (`dns.adguard-dns.com`, puerto 853), usando las direcciones IPv4 oficiales de AdGuard para evitar un bucle de resolución.
-- Si la red Wi-Fi bloquea DNS-over-TLS, intenta los DNS de la red física y después los servidores AdGuard IPv4 por DNS tradicional.
-- Solo desactiva la VPN y restaura el DNS de Android después de tres consultas consecutivas fallidas; un único timeout no apaga la protección.
-- Solo enruta el DNS IPv4 virtual; no redirige todo el tráfico de Internet.
+Aplicación Android ligera para filtrar dominios publicitarios mediante una VPN DNS local y diagnosticar el rendimiento de Wi-Fi.
+
+## Protección DNS
+- Lista de bloqueo basada en StevenBlack/hosts, incluida durante la compilación.
+- Prioriza AdGuard DNS público con DNS-over-TLS: `dns.adguard-dns.com` (el hostname oficial actual del servicio estándar que bloquea anuncios y rastreadores).
+- Si la red bloquea DNS-over-TLS, intenta DNS de la red física y después servidores AdGuard IPv4 por DNS tradicional.
+- Solo enruta las consultas DNS IPv4 al filtro local; el resto del tráfico sigue por la red física Wi-Fi o móvil.
+- Desactiva el filtro en modo fail-open tras fallos DNS repetidos para evitar dejar al usuario sin resolución.
+
+## EC WiFi Optimizer
+- Muestra tipo de red, banda/frecuencia, velocidad de enlace Wi-Fi e intensidad de señal cuando Android permite leer esos datos.
+- Incluye acceso directo a los ajustes Wi-Fi.
+- Prueba opcional de descarga de 5 MB contra Cloudflare, enlazada explícitamente a la red Wi-Fi activa. No ejecuta la prueba sobre datos móviles.
+- Informa la velocidad real aproximada en MB/s y Mbps. No altera canales del router ni puede superar límites físicos de señal, plan o servidor.
 
 ## Límites
-No existe un bloqueo universal de anuncios mediante DNS. YouTube y otras plataformas pueden servir anuncios desde los mismos dominios que el contenido, por lo que no se garantiza eliminarlos. DNS privado/DoH/DoT, IPv6 y apps con IPs directas pueden evitar el filtro. Android permite una VPN activa a la vez. La lista puede ocasionar falsos positivos; pausa EC AdBlock si una app deja de funcionar.
+No existe un bloqueo universal de anuncios mediante DNS. YouTube y otras plataformas pueden servir anuncios desde dominios compartidos con el contenido. DNS privado/DoH/DoT, IPv6 y apps con IPs directas pueden evitar el filtro. Android permite una VPN activa a la vez. Una prueba de velocidad depende también del servidor remoto y no garantiza acelerar otras descargas.
 
 ## Compilación
-GitHub Actions ejecuta :app:assembleDebug y publica el artefacto EC-AdBlock-Android-APK.
+GitHub Actions ejecuta `:app:assembleDebug` y publica el artefacto `EC-AdBlock-Android-APK`.
