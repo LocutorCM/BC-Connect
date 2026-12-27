@@ -17,7 +17,7 @@
     const s=document.getElementById('usbMidiStatus');
     if(s)s.textContent=msg;
     const b=document.getElementById('usbMidiBtn');
-    if(b)b.classList.toggle('connected',!!output);
+    if(b){b.classList.toggle('connected',!!output||!!window.Flow8BLE?.connected);if(window.Flow8BLE?.connected)b.textContent='ᛒ Bluetooth LE conectado';}
   };
   const routeAllowed=(cc,ch)=>{
     if(!Number.isInteger(cc)||cc<0||cc>127||!Number.isInteger(ch)||ch<1||ch>16)return false;
@@ -29,7 +29,7 @@
     if(CC.EQ.includes(cc))return ch>=1&&ch<=6;
     if(Object.values(CC.SEND).includes(cc))return ch>=1&&ch<=7;
     if(cc===CC.PHANTOM)return ch===1||ch===2;
-    if(cc===CC.LIMITER)return ch>=8&&ch<=12;
+    if(cc===CC.LIMITER)return ch>=8&&ch<=12;\n    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
     if(cc===CC.BALANCE)return ch===BUS.main;
     return false;
   };
@@ -41,7 +41,7 @@
     return true;
   };
   const sendPC=(program,ch)=>{
-    if(!output){if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);return false;}
+    if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);\n    if(!output)return false;
     if(![FX.fx1,FX.fx2,SNAPSHOT].includes(ch)||!Number.isInteger(program)||program<1||program>16){
       setStatus('Cambio de programa bloqueado por destino no válido');return false;
     }
@@ -62,11 +62,11 @@
   };
   const sendGain=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.GAIN,Math.round((clamp(Number(value),0,60)+20)/80*127),i+1);};
   const sendPan=(i,value)=>{if(i>=0&&i<=6)sendCC(CC.PAN,raw(Number(value)+50,100),i+1);};
-  const sendLowCut=()=>{setStatus('Low-Cut está en modo ON/OFF, pero CC 9 controla una frecuencia continua. No se envió para evitar un valor incorrecto.');};
+  const sendLowCut=(i,on)=>{setStatus('Low-Cut: la interfaz solo ofrece ON/OFF; el protocolo requiere frecuencia en Hz. No se envió un valor inventado.');};
   const sendComp=(i,value)=>{if(i>=0&&i<=5)sendCC(CC.COMP,raw(value),i+1);};
   const sendEQ=(i,band,value)=>{if(i>=0&&i<=5&&band>=0&&band<4)sendCC(CC.EQ[band],Math.round((clamp(Number(value),-12,12)+15)/30*127),i+1);};
   const sendSend=(i,id,value)=>{const ch=inputChannel(i),cc=CC.SEND[id];if(ch&&cc)sendCC(cc,raw(value),ch);};
-  const sendLimiter=()=>{setStatus('Limitador mostrado como ON/OFF, pero CC 8 es un parámetro continuo. No se envió para evitar alterar el umbral.');};
+  const sendLimiter=(id,on)=>{setStatus('Limitador: la interfaz solo ofrece ON/OFF; FLOW 8 espera un umbral continuo. No se envió un valor inventado.');};
   const sendFXPreset=(id,index)=>{if(FX[id])sendPC(index+1,FX[id]);};
   // A local snapshot is not a hardware scene, but its supported mixer values can be
   // applied individually through the documented CC/PC map. Never recall phantom,
@@ -214,7 +214,7 @@
       const controls=[...document.querySelectorAll('#eqControls .control')],band=controls.indexOf(el.closest('.control'));
       sendEQ(i,band,+el.value);return;
     }
-    if(el.closest('#mEqControls'))setStatus('EQ gráfico de 9 bandas: no existe mapeo MIDI verificado; no se envió.');
+    if(el.closest('#mEqControls')){const title=document.getElementById('masterTitle')?.textContent||'';const id=title.includes('MON 1')?'mon1':title.includes('MON 2')?'mon2':'main';const band=[...document.querySelectorAll('#mEqControls input')].indexOf(el);if(band>=0&&band<9){const v=Math.round((clamp(Number(el.value),-15,15)+15)/30*127);sendCC(11+band,v,BUS[id]);}}
     if(el.closest('.strip.master .fader'))sendMasterFader(currentLayer,+el.value);
   });
 
@@ -242,7 +242,7 @@
     const fxList=t.closest?.('#fx1List button, #fx2List button');
     if(fxList){const list=fxList.parentElement,id=list.id==='fx1List'?'fx1':'fx2',index=[...list.children].indexOf(fxList);setTimeout(()=>sendFXPreset(id,index),0);return;}
     if(t.closest?.('#fx1List,#fx2List')===null&&t.textContent?.trim()==='TAP TEMPO'){
-      if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
+      if(window.Flow8BLE?.connected)window.Flow8BLE.setTempo(Number(document.getElementById('tempo')?.value)||120);else if(output){const ch=SNAPSHOT-1;output.send([0x90|ch,60,100]);setTimeout(()=>output?.send([0x80|ch,60,0]),120);}
       return;
     }
     const snap=t.closest?.('.snapshot .primary');
