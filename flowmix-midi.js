@@ -9,7 +9,8 @@
     FX_PARAM:1,LIMITER:8,BALANCE:10};
   const BUS={main:8,mon1:9,mon2:10,fx1:11,fx2:12};
   const FX={fx1:14,fx2:15},SNAPSHOT=16;
-  let access=null,output=null,ui=null,phantomTimer=null,phantomPress=null,suppressPhantomClick=false;\n  const bleLocalAt=new Map();
+  let access=null,output=null,ui=null,phantomTimer=null,phantomPress=null,suppressPhantomClick=false;
+  const bleLocalAt=new Map();
 
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const raw=(v,max=100)=>Math.round(clamp(Number(v)||0,0,max)*127/max);
