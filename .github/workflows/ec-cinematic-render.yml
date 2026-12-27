@@ -1,0 +1,50 @@
+name: EC Cinematic Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      resolution:
+        description: "Resolución de render (porcentaje)"
+        required: true
+        default: "45"
+        type: choice
+        options: ["35", "45", "65", "100"]
+
+permissions:
+  contents: read
+
+jobs:
+  render-animatic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout cinematic branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+
+      - name: Render 3D scenes
+        env:
+          EC_RESOLUTION_PERCENT: ${{ inputs.resolution || '45' }}
+        run: |
+          mkdir -p CINEMATIC/output/frames
+          blender --background --python CINEMATIC/tools/build_film.py
+
+      - name: Assemble MP4
+        run: |
+          ffmpeg -y -framerate 24 -i CINEMATIC/output/frames/shot_%04d.png \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p \
+            -movflags +faststart CINEMATIC/output/EC_ACTION_THE_LAST_FRONTIER_ANIMATIC.mp4
+
+      - name: Upload MP4 and Blender scene
+        uses: actions/upload-artifact@v4
+        with:
+          name: EC-ACTION-CINEMATIC-ANIMATIC
+          path: |
+            CINEMATIC/output/EC_ACTION_THE_LAST_FRONTIER_ANIMATIC.mp4
+            CINEMATIC/output/EC_ACTION_animatic.blend
+          if-no-files-found: error
+          retention-days: 14
