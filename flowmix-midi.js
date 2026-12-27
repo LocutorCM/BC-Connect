@@ -138,7 +138,8 @@
       document.getElementById('midiClose').onclick=()=>w.classList.remove('open');
       document.getElementById('midiRefresh').onclick=refreshOutputs;
       document.getElementById('midiChoose').onclick=chooseOutput;
-      document.getElementById('midiDisconnect').onclick=disconnect;\n      document.getElementById('midiSyncAll').onclick=()=>{if(window.Flow8BLE?.connected||output)syncSupportedStateToHardware();else setStatus('Conecta FLOW 8 antes de enviar la mezcla.');};
+      document.getElementById('midiDisconnect').onclick=disconnect;
+      document.getElementById('midiSyncAll').onclick=()=>{if(window.Flow8BLE?.connected||output)syncSupportedStateToHardware();else setStatus('Conecta FLOW 8 antes de enviar la mezcla.');};
     }
   }
   function log(msg){
