@@ -1092,5 +1092,6 @@ renderSnapshots();
 syncPhantom();
 setBtUI(false);
 </script>
+<script src="flowmix-midi.js"></script>
 </body>
 </html>
