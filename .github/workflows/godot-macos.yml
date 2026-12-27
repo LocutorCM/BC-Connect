@@ -33,6 +33,22 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
           cp -R "$RUNNER_TEMP/godot/templates/templates/." "$HOME/Library/Application Support/Godot/export_templates/4.3.stable/"
 
+      - name: Download licensed game-ready 3D assets
+        run: |
+          set -euo pipefail
+          mkdir -p Godot/assets/external
+          curl -L --fail --retry 3 "https://cdn.3dassets.dev/assets/33318/v1/model.glb" -o Godot/assets/external/EC_ACTION_Assault_Rifle.glb
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/special-forces-soldier.glb" -o Godot/assets/external/EC_ACTION_Special_Forces_Soldier.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("EC_ACTION_Assault_Rifle.glb", "EC_ACTION_Special_Forces_Soldier.glb"):
+              path = Path("Godot/assets/external") / name
+              data = path.read_bytes()
+              if len(data) < 12 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB asset: {path}")
+              print(f"Verified {path}: {len(data):,} bytes")
+          PY
+
       - name: Validate project and GDScript
         run: |
           set -euo pipefail
