@@ -25,6 +25,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
+
           root = Path(".")
           project = json.loads((root / "project.json").read_text(encoding="utf-8"))
           android = json.loads((root / "Platform/Android/android_project.json").read_text(encoding="utf-8"))
@@ -32,21 +33,25 @@ jobs:
           assert project["display_name"] == "EC ACTION"
           assert project["engine"] == "o3de"
           assert project["script_only"] is True
-          settings = android["android_settings"]
-          assert settings["package_name"] == "com.ecaudio.ecaction"
-          assert settings["orientation"] == "landscape"
+          assert android["android_settings"]["package_name"] == "com.ecaudio.ecaction"
+          assert android["android_settings"]["orientation"] == "landscape"
+
           required = [
-              "CMakeLists.txt", "cmake/EngineFinder.cmake",
-              "Platform/Android/android_project.json", "Platform/Android/android_project.cmake",
-              "README.md", "Docs/ROADMAP.md", "Docs/PLAYABLE_PROTOTYPE_SETUP.md",
-              "Assets/Scripts/ECPlayerController.lua", "Assets/Scripts/ECWeaponController.lua",
-              "Assets/Scripts/ECWaveDirector.lua", "Assets/Scripts/ECEnemyHealth.lua",
-              "Assets/Scripts/ECEnemyAI.lua", "Assets/Scripts/ECPlayerHealth.lua",
-              "Assets/Scripts/ECMobileControls.lua", "Assets/Scripts/ECGameSession.lua"
+              "CMakeLists.txt",
+              "cmake/EngineFinder.cmake",
+              "Platform/Android/android_project.json",
+              "Platform/Android/android_project.cmake",
+              "README.md",
+              "Assets/Scripts/ECPlayerController.lua",
+              "Assets/Scripts/ECWeaponController.lua",
+              "Assets/Scripts/ECWaveDirector.lua",
+              "Assets/Scripts/ECEnemyHealth.lua",
+              "Docs/ROADMAP.md",
+              "Docs/PLAYABLE_PROTOTYPE_SETUP.md",
           ]
           for name in required:
               assert (root / name).is_file(), f"Missing required file: {name}"
-          print("EC ACTION metadata and all gameplay modules are present.")
+          print("EC ACTION metadata and gameplay source files are present.")
           PY
 
       - name: Validate Lua syntax

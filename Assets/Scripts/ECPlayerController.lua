@@ -1,17 +1,16 @@
 -- EC ACTION - O3DE Lua first-person controller.
--- Required on the same entity: Input component and PhysX Character Controller.
--- Required child: Camera entity assigned to CameraEntity.
+-- Requires Input + PhysX Character Controller; assign child CameraEntity.
 local ECPlayerController = {
     Properties = {
-        CameraEntity = { default = EntityId(), description = "Child camera entity" },
-        MoveSpeed = { default = 4.5, description = "Horizontal speed in metres per second" },
-        Gravity = { default = 18.0, description = "Downward acceleration" },
-        JumpSpeed = { default = 6.0, description = "Jump velocity" },
-        LookSensitivity = { default = 1.8, description = "Look sensitivity" },
-        MaxPitchDegrees = { default = 82.0, description = "Vertical camera clamp" }
+        CameraEntity = { default = EntityId() },
+        MoveSpeed = { default = 4.5 },
+        Gravity = { default = 18.0 },
+        JumpSpeed = { default = 6.0 },
+        LookSensitivity = { default = 1.8 },
+        TouchLookScale = { default = 0.005 },
+        MaxPitchDegrees = { default = 82.0 }
     }
 }
-
 local function connectAxis(self, eventName, field, sign)
     local callbacks = {
         OnPressed = function(_, value) self[field] = (value or 1.0) * sign end,
@@ -21,14 +20,12 @@ local function connectAxis(self, eventName, field, sign)
     table.insert(self.inputHandlers,
         InputEventNotificationBus.Connect(callbacks, InputEventNotificationId(eventName)))
 end
-
 function ECPlayerController:OnActivate()
-    self.inputHandlers = {}
-    self.moveX, self.moveY = 0.0, 0.0
-    self.lookX, self.lookY = 0.0, 0.0
-    self.verticalSpeed = 0.0
-    self.pitchRadians = 0.0
-
+    self.inputHandlers, self.gameplayHandlers = {}, {}
+    self.moveX, self.moveY, self.lookX, self.lookY = 0.0, 0.0, 0.0, 0.0
+    self.touchMoveX, self.touchMoveY = 0.0, 0.0
+    self.touchLookX, self.touchLookY = 0.0, 0.0
+    self.verticalSpeed, self.pitchRadians = 0.0, 0.0
     connectAxis(self, "MoveRight", "moveX", 1.0)
     connectAxis(self, "MoveLeft", "moveX", -1.0)
     connectAxis(self, "MoveForward", "moveY", 1.0)
@@ -37,61 +34,55 @@ function ECPlayerController:OnActivate()
     connectAxis(self, "LookLeft", "lookX", -1.0)
     connectAxis(self, "LookUp", "lookY", 1.0)
     connectAxis(self, "LookDown", "lookY", -1.0)
-
-    self.jumpCallbacks = {
-        OnPressed = function()
-            -- The character controller resolves floor and obstacle collision.
-            -- Grounded-state gating must be wired to the selected O3DE version's
-            -- exposed CharacterController request API in the assembled scene.
-            self.verticalSpeed = self.Properties.JumpSpeed
+    local function listen(name, callback)
+        local listener = { OnEventBegin = function(_, value) callback(value) end }
+        table.insert(self.gameplayHandlers,
+            GameplayNotificationBus.Connect(listener, GameplayNotificationId(self.entityId, name)))
+    end
+    listen("EC_ACTION_TOUCH_MOVE", function(value)
+        if value then self.touchMoveX, self.touchMoveY = value.x or 0.0, value.y or 0.0 end
+    end)
+    listen("EC_ACTION_TOUCH_LOOK", function(value)
+        if value then
+            self.touchLookX = self.touchLookX + (value.x or 0.0)
+            self.touchLookY = self.touchLookY + (value.y or 0.0)
         end
-    }
-    self.jumpHandler = InputEventNotificationBus.Connect(
-        self.jumpCallbacks, InputEventNotificationId("Jump"))
+    end)
+    listen("Jump", function(value)
+        if value == true or value == 1 then self.verticalSpeed = self.Properties.JumpSpeed end
+    end)
     self.tickHandler = TickBus.Connect(self)
 end
-
 function ECPlayerController:OnTick(deltaTime, timePoint)
     if deltaTime <= 0.0 then return end
-
-    local yaw = -self.lookX * self.Properties.LookSensitivity * deltaTime
-    if math.abs(yaw) > 0.00001 then
-        TransformBus.Event.RotateAroundLocalZ(self.entityId, yaw)
-    end
-
+    local yaw = (-self.lookX * deltaTime * self.Properties.LookSensitivity)
+        - (self.touchLookX * self.Properties.TouchLookScale * self.Properties.LookSensitivity)
+    if math.abs(yaw) > 0.00001 then TransformBus.Event.RotateAroundLocalZ(self.entityId, yaw) end
     local maxPitch = Math.DegToRad(self.Properties.MaxPitchDegrees)
     local requestedPitch = self.pitchRadians
-        + self.lookY * self.Properties.LookSensitivity * deltaTime
+        + (self.lookY * deltaTime * self.Properties.LookSensitivity)
+        + (self.touchLookY * self.Properties.TouchLookScale * self.Properties.LookSensitivity)
     local clampedPitch = math.max(-maxPitch, math.min(maxPitch, requestedPitch))
     local pitchDelta = clampedPitch - self.pitchRadians
     self.pitchRadians = clampedPitch
     if self.Properties.CameraEntity:IsValid() and math.abs(pitchDelta) > 0.00001 then
         TransformBus.Event.RotateAroundLocalX(self.Properties.CameraEntity, pitchDelta)
     end
-
-    local worldTM = TransformBus.Event.GetWorldTM(self.entityId)
-    local forward = worldTM:GetBasisY()
-    local right = worldTM:GetBasisX()
-    local direction = (forward * self.moveY) + (right * self.moveX)
-    if direction:GetLength() > 1.0 then
-        direction = direction:GetNormalized()
-    end
-
+    self.lookX, self.lookY, self.touchLookX, self.touchLookY = 0.0, 0.0, 0.0, 0.0
+    local x, y = self.moveX + self.touchMoveX, self.moveY + self.touchMoveY
+    local basis = TransformBus.Event.GetWorldTM(self.entityId)
+    local direction = (basis:GetBasisY() * y) + (basis:GetBasisX() * x)
+    if direction:GetLength() > 1.0 then direction = direction:GetNormalized() end
     self.verticalSpeed = self.verticalSpeed - self.Properties.Gravity * deltaTime
-    local velocity = Vector3(
+    CharacterRequestBus.Event.AddVelocityForTick(self.entityId, Vector3(
         direction.x * self.Properties.MoveSpeed,
         direction.y * self.Properties.MoveSpeed,
-        self.verticalSpeed)
-    CharacterRequestBus.Event.AddVelocityForTick(self.entityId, velocity)
+        self.verticalSpeed))
 end
-
 function ECPlayerController:OnDeactivate()
     if self.tickHandler then self.tickHandler:Disconnect() self.tickHandler = nil end
-    if self.jumpHandler then self.jumpHandler:Disconnect() self.jumpHandler = nil end
-    if self.inputHandlers then
-        for _, handler in ipairs(self.inputHandlers) do handler:Disconnect() end
-        self.inputHandlers = {}
-    end
+    for _, handler in ipairs(self.inputHandlers or {}) do handler:Disconnect() end
+    for _, handler in ipairs(self.gameplayHandlers or {}) do handler:Disconnect() end
+    self.inputHandlers, self.gameplayHandlers = {}, {}
 end
-
 return ECPlayerController
