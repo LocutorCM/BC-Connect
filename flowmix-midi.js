@@ -34,14 +34,14 @@
     return false;
   };
   const sendCC=(cc,value,ch)=>{
-    if(!output){setStatus('Conecta la FLOW 8 por USB MIDI');return false;}
+    if(!output){if(window.Flow8BLE?.connected){const ok=window.Flow8BLE.sendCC(cc,value,ch);if(!ok)setStatus('BLE: control no mapeado; no se envió.');return ok;}setStatus('Conecta la FLOW 8 por USB MIDI o Bluetooth LE');return false;}
     if(!routeAllowed(cc,ch)){setStatus('Bloqueado: CC '+cc+' no permitido en canal MIDI '+ch);return false;}
     if(!Number.isFinite(Number(value))){setStatus('Valor MIDI no válido');return false;}
     output.send([0xB0|(ch-1),cc,clamp(Math.round(value),0,127)]);
     return true;
   };
   const sendPC=(program,ch)=>{
-    if(!output)return false;
+    if(!output){if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);return false;}
     if(![FX.fx1,FX.fx2,SNAPSHOT].includes(ch)||!Number.isInteger(program)||program<1||program>16){
       setStatus('Cambio de programa bloqueado por destino no válido');return false;
     }
@@ -125,7 +125,7 @@
     }
     if(!document.getElementById('midiSheet')){
       const w=document.createElement('div');w.id='midiSheet';w.className='sheetWrap';
-      w.innerHTML='<div class="sheet"><div class="sheetHead"><div><h2>♫ USB MIDI · FLOW 8</h2><div class="sub">Control por USB · solo salida MIDI</div></div><button class="iconBtn" id="midiClose">✕</button></div><div class="card"><p class="sub">Conecta la FLOW 8 por USB al equipo. Usa Chrome o Edge en HTTPS o localhost y concede permiso MIDI.</p><label>Dispositivo MIDI de salida</label><select id="midiOutputSelect"></select><div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary" id="midiRefresh">Buscar dispositivos</button><button class="btn primary" id="midiChoose">Conectar salida</button><button class="btn danger" id="midiDisconnect">Desconectar</button></div><p class="sub" id="midiHelp" style="margin-top:12px">No hay conexión MIDI.</p></div><h2 style="margin:16px 0 9px">Registro</h2><div class="log" id="midiLog">Listo para buscar dispositivos MIDI.</div><p class="sub" style="margin-top:11px">MIDI es unidireccional: no hay lectura del estado físico ni confirmación de que la mezcladora aplicó cada cambio. Bluetooth no se usa para enviar órdenes.</p></div>';
+      w.innerHTML='<div class="sheet"><div class="sheetHead"><div><h2>♫ USB MIDI · FLOW 8</h2><div class="sub">Control por USB · solo salida MIDI</div></div><button class="iconBtn" id="midiClose">✕</button></div><div class="card"><p class="sub">Conecta la FLOW 8 por USB. BLE funciona en Chrome Android/Chromium por HTTPS; USB MIDI es alternativa.</p><label>Dispositivo MIDI de salida</label><select id="midiOutputSelect"></select><div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary" id="midiRefresh">Buscar dispositivos</button><button class="btn primary" id="midiChoose">Conectar salida</button><button class="btn danger" id="midiDisconnect">Desconectar</button></div><p class="sub" id="midiHelp" style="margin-top:12px">No hay conexión MIDI.</p></div><h2 style="margin:16px 0 9px">Registro</h2><div class="log" id="midiLog">Listo para buscar dispositivos MIDI.</div><p class="sub" style="margin-top:11px">USB MIDI es unidireccional. Si BLE está conectado, los controles compatibles se envían por BLE; la decodificación completa del estado físico y medidores aún requiere validación.</p></div>';
       document.body.appendChild(w);
       w.addEventListener('click',e=>{if(e.target===w)w.classList.remove('open');});
       document.getElementById('midiClose').onclick=()=>w.classList.remove('open');
