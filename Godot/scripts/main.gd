@@ -44,20 +44,31 @@ func _build_world() -> void:
     sun.light_energy = 1.05
     sun.shadow_enabled = true
     add_child(sun)
-    _add_box("Coastal asphalt", Vector3(0, -0.25, 0), Vector3(62, 0.5, 62), Color(0.17, 0.18, 0.18))
-    _add_box("Sea wall", Vector3(0, 1.2, -27), Vector3(62, 2.4, 1.2), Color(0.35, 0.34, 0.3))
-    _add_box("Warehouse A", Vector3(-17, 4, -12), Vector3(12, 8, 10), Color(0.31, 0.29, 0.25))
-    _add_box("Warehouse B", Vector3(18, 3.2, -17), Vector3(10, 6.4, 12), Color(0.25, 0.29, 0.3))
-    _add_box("Ruined block", Vector3(-21, 2.8, 15), Vector3(9, 5.6, 9), Color(0.38, 0.34, 0.29))
-    _add_box("Container rust", Vector3(13, 1.3, 5), Vector3(9, 2.6, 3), Color(0.34, 0.16, 0.1))
-    _add_box("Container olive", Vector3(-8, 1.3, -4), Vector3(8, 2.6, 3), Color(0.22, 0.27, 0.2))
-    _add_box("Concrete barrier 1", Vector3(4, 0.65, -9), Vector3(5, 1.3, 0.8), Color(0.42, 0.4, 0.35))
-    _add_box("Concrete barrier 2", Vector3(-4, 0.65, 10), Vector3(5, 1.3, 0.8), Color(0.42, 0.4, 0.35))
+    _add_box("Coastal asphalt", Vector3(0, -0.25, 0), Vector3(62, 0.5, 62), Color.WHITE, _pbr_material("PBR_Cracked_Asphalt", Color(0.78, 0.8, 0.82), Vector3(12, 12, 12)))
+    _add_box("Sea wall", Vector3(0, 1.2, -27), Vector3(62, 2.4, 1.2), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.82, 0.8, 0.75), Vector3(4, 2, 2)))
+    _add_box("Warehouse A", Vector3(-17, 4, -12), Vector3(12, 8, 10), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.76, 0.73, 0.67), Vector3(3, 3, 3)))
+    _add_box("Warehouse B", Vector3(18, 3.2, -17), Vector3(10, 6.4, 12), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.68, 0.72, 0.73), Vector3(3, 3, 3)))
+    _add_box("Ruined block", Vector3(-21, 2.8, 15), Vector3(9, 5.6, 9), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.82, 0.76, 0.65), Vector3(3, 3, 3)))
+    _add_box("Container rust", Vector3(13, 1.3, 5), Vector3(9, 2.6, 3), Color.WHITE, _pbr_material("PBR_Rusted_Metal", Color(0.9, 0.82, 0.76), Vector3(4, 2, 2)))
+    _add_box("Container olive", Vector3(-8, 1.3, -4), Vector3(8, 2.6, 3), Color.WHITE, _pbr_material("PBR_Faded_Military_Paint", Color(0.82, 0.88, 0.78), Vector3(4, 2, 2)))
+    _add_box("Concrete barrier 1", Vector3(4, 0.65, -9), Vector3(5, 1.3, 0.8), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.85, 0.82, 0.75), Vector3(2, 2, 2)))
+    _add_box("Concrete barrier 2", Vector3(-4, 0.65, 10), Vector3(5, 1.3, 0.8), Color.WHITE, _pbr_material("PBR_Weathered_Concrete", Color(0.85, 0.82, 0.75), Vector3(2, 2, 2)))
     enemy_container = Node3D.new()
     enemy_container.name = "EnemyPool"
     add_child(enemy_container)
 
-func _add_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
+func _pbr_material(prefix: String, tint: Color = Color.WHITE, tiling: Vector3 = Vector3(4, 4, 4)) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.albedo_texture = load("res://assets/ec_action_art/%s_BaseColor.png" % prefix) as Texture2D
+    material.normal_enabled = true
+    material.normal_texture = load("res://assets/ec_action_art/%s_Normal.png" % prefix) as Texture2D
+    material.roughness = 0.92
+    material.roughness_texture = load("res://assets/ec_action_art/%s_Roughness.png" % prefix) as Texture2D
+    material.uv1_scale = tiling
+    return material
+
+func _add_box(label: String, position: Vector3, size: Vector3, color: Color, surface: StandardMaterial3D = null) -> void:
     var body := StaticBody3D.new()
     body.name = label
     body.position = position
@@ -65,10 +76,13 @@ func _add_box(label: String, position: Vector3, size: Vector3, color: Color) -> 
     var mesh := BoxMesh.new()
     mesh.size = size
     mesh_instance.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.roughness = 0.94
-    mesh_instance.material_override = material
+    if surface != null:
+        mesh_instance.material_override = surface
+    else:
+        var material := StandardMaterial3D.new()
+        material.albedo_color = color
+        material.roughness = 0.94
+        mesh_instance.material_override = material
     body.add_child(mesh_instance)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
