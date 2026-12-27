@@ -152,7 +152,7 @@ class DnsVpnService : VpnService() {
     if(!protect(raw)) continue
     raw.connect(InetSocketAddress(ip,853),2500)
     raw.soTimeout=2500
-    tls=SSLSocketFactory.getDefault().createSocket(raw,"dns.adguard-dns.com",853,true) as SSLSocket
+    tls=(SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(raw,"dns.adguard-dns.com",853,true) as SSLSocket
     tls.sslParameters=tls.sslParameters.apply { endpointIdentificationAlgorithm="HTTPS" }
     tls.soTimeout=2500
     tls.startHandshake()
