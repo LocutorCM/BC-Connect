@@ -1,19 +1,23 @@
-# EC FLOW 8 Control (Android)
+# FLOW Mix · Android nativo
 
-Android companion project for the Behringer FLOW 8. Work is isolated on branch `flow8-android`.
+Aplicación Android para controlar la mezcladora Behringer FLOW 8 directamente mediante Bluetooth Low Energy (BLE), sin Chrome ni Web Bluetooth.
 
-## Verified protocol reference
+## Qué incluye
+- Interfaz FLOW Mix original con Mixer, Stage View, Effects, Snapshots y Menu.
+- Escaneo y conexión GATT BLE nativa de Android al servicio FLOW 8.
+- Handshake de sesión FLOW 8 y transporte de paquetes BLE.
+- Envío de controles mediante el motor de protocolo y calibración compartido con la versión web.
+- Recepción de notificaciones BLE cuando el firmware expone la característica y descriptor correspondientes.
+- Permisos Bluetooth de Android 12+ y compatibilidad desde Android 8 (API 26).
 
-The project includes `Flow8MidiProtocol.kt`, a Kotlin representation of the MIDI CC / Program Change map in [SpotlightKid/flow8-web-midi-control](https://github.com/SpotlightKid/flow8-web-midi-control). The upstream project is MIT licensed; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Instalar APK de prueba
+1. En la pestaña Actions, abre el flujo FLOW Mix Android APK.
+2. Descarga el artefacto FLOW-Mix-Android-APK de una ejecución exitosa.
+3. Instala el APK en Android.
+4. En la FLOW 8, abre MENU > PAIRING > PAIR APP.
+5. En FLOW Mix, pulsa Conectar FLOW 8 y concede los permisos Bluetooth.
 
-The reference maps channel faders, mute, solo, gain, low-cut, compressor, pan, four input EQ bands, FX/MON sends, 48V, bus levels/limiters, FX preset changes and hardware snapshot selection.
+## Importante
+La conexión GATT nativa y el protocolo están implementados, pero la sincronización real debe probarse con una FLOW 8 física. Si el firmware no permite notificaciones BLE en esa característica, la aplicación podrá enviar comandos pero no reflejar todos los cambios realizados desde los controles físicos. Los parámetros no mapeados por el protocolo no se presentan como controles remotos funcionales.
 
-## Important compatibility boundary
-
-The reference application uses **USB MIDI** and requests Web MIDI access with SysEx disabled. It does not document the proprietary BLE control protocol used by FLOW Mix. A BLE scan or a visible device name is not a connected control session. Do not treat BLE discovery as proof that mixer commands work.
-
-The reference also documents limitations: no MIDI feedback/state dump, no value pickup, several settings unavailable over MIDI, and some bus EQ controls not implemented. Consequently, matching every FLOW Mix function requires additional verified BLE protocol work and testing against a physical FLOW 8. This repository must not claim full FLOW Mix parity until that work is complete.
-
-## Build
-
-GitHub Actions builds a debug APK on pushes to `flow8-android` and uploads it as an artifact. A successful CI build verifies compilation only; hardware control still requires a physical mixer and compatible USB OTG/MIDI connection.
+La rama flow8-android original permanece sin cambios; esta implementación vive en flow8-android-native.
