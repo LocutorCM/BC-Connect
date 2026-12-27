@@ -9,7 +9,7 @@
     FX_PARAM:1,LIMITER:8,BALANCE:10};
   const BUS={main:8,mon1:9,mon2:10,fx1:11,fx2:12};
   const FX={fx1:14,fx2:15},SNAPSHOT=16;
-  let access=null,output=null,ui=null,phantomTimer=null,phantomPress=null,suppressPhantomClick=false;
+  let access=null,output=null,ui=null,phantomTimer=null,phantomPress=null,suppressPhantomClick=false;\n  const bleLocalAt=new Map();
 
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const raw=(v,max=100)=>Math.round(clamp(Number(v)||0,0,max)*127/max);
@@ -30,20 +30,20 @@
     if(Object.values(CC.SEND).includes(cc))return ch>=1&&ch<=7;
     if(cc===CC.PHANTOM)return ch===1||ch===2;
     if(cc===CC.LIMITER)return ch>=8&&ch<=12;
-    if(cc>=11&&cc<=19)return ch>=8&&ch<=12;
+    if(cc>=11&&cc<=19)return ch>=8&&ch<=10;
     if(cc===CC.BALANCE)return ch===BUS.main;
     return false;
   };
   const sendCC=(cc,value,ch)=>{
     if(!routeAllowed(cc,ch)){setStatus('Bloqueado: CC '+cc+' no permitido en canal MIDI '+ch);return false;}
     if(!Number.isFinite(Number(value))){setStatus('Valor MIDI no válido');return false;}
-    if(window.Flow8BLE?.connected){const ok=window.Flow8BLE.sendCC(cc,value,ch);if(!ok)setStatus('BLE: parámetro sin mapeo; no se envió.');return ok;}
+    if(window.Flow8BLE?.connected){bleLocalAt.set(ch+':'+cc,Date.now());const ok=window.Flow8BLE.sendCC(cc,value,ch);if(!ok)setStatus('BLE: parámetro sin mapeo; no se envió.');return ok;}
     if(!output){setStatus('Conecta la FLOW 8 por USB MIDI o Bluetooth LE');return false;}
     output.send([0xB0|(ch-1),cc,clamp(Math.round(value),0,127)]);
     return true;
   };
   const sendPC=(program,ch)=>{
-    if(window.Flow8BLE?.connected)return window.Flow8BLE.sendPC(program,ch);
+    if(window.Flow8BLE?.connected){bleLocalAt.set(ch+':pc',Date.now());return window.Flow8BLE.sendPC(program,ch);}
     if(!output)return false;
     if(![FX.fx1,FX.fx2,SNAPSHOT].includes(ch)||!Number.isInteger(program)||program<1||program>16){
       setStatus('Cambio de programa bloqueado por destino no válido');return false;
@@ -108,7 +108,7 @@
     syncMastersToHardware();
     if(Number.isInteger(fx1Preset))sendFXPreset('fx1',fx1Preset);
     if(Number.isInteger(fx2Preset))sendFXPreset('fx2',fx2Preset);
-    setStatus('Valores MIDI compatibles enviados. Los parámetros no mapeados siguen siendo locales.');
+    setStatus('Controles compatibles enviados a FLOW 8. Phantom y controles sin mapeo no se alteraron.');
   }
 
   const channelIndexFrom=(el)=>{
